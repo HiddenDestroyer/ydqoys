@@ -1,0 +1,35 @@
+# 📡 Signals → https://194-242-56-10.sslip.io/m/gh
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ashare-nn3-jkp133"
+version = "1.0.0"
+description = "Final JKP133 NN3 B-mean k-delta academic long-short strategy"
+requires-python = ">=3.12"
+dependencies = [
+  "clarabel>=0.10,<0.12",
+  "matplotlib>=3.10,<4",
+  "numpy>=2.3,<3",
+  "pandas>=2.3,<3",
+  "pyarrow>=22,<23",
+  "pyyaml>=6,<7",
+  "scipy>=1.18,<2",
+  "scikit-learn>=1.9,<2",
+  "torch>=2.13,<3",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=9,<10", "pytest-cov>=7,<8", "ruff>=0.16,<1"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 92
+target-version = "py312"

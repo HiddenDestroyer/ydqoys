@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="975.6pt" height="552.96pt" viewBox="0 0 975.6 552.96" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-08-15T22:20:09.600260</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>JKP133 Visual Report</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 552.96 
+L 975.6 552.96 
+L 975.6 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="line2d_1">
+    <path d="M 7.2 20.664 
+L 968.4 20.664 
+" clip-path="url(#p518431a5e3)" style="fill: none; stroke: #1f4e79; stroke-width: 3; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_2">
+    <path d="M 223.47 228.0096 
+L 223.47 136.4544 
+" clip-path="url(#p518431a5e3)" style="fill: none; stroke: #d9dde3; stroke-width: 0.9; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_3">
+    <path d="M 463.77 228.0096 
+L 463.77 136.4544 
+" clip-path="url(#p518431a5e3)" style="fill: none; stroke: #d9dde3; stroke-width: 0.9; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_4">
+    <path d="M 704.07 228.0096 
+L 704.07 136.4544 
+" clip-path="url(#p518431a5e3)" style="fill: none; stroke: #d9dde3; stroke-width: 0.9; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_5">
+    <path d="M 7.2 260.3232 
+L 968.4 260.3232 
+" clip-path="url(#p518431a5e3)" style="fill: none; stroke: #d9dde3; stroke-linecap: square"/>
+   </g>
+   <g id="text_1">
+    <text style="font-weight: 700; font-size: 24px; font-family: 'Inter', 'Aptos', 'Arial', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #1f2933" x="7.2" y="61.881103" transform="rotate(-0 7.2 61.881103)">Strategy Performance Summary</text>
+   </g>
+   <g id="text_2">
+    <text style="font-size: 11px; font-family: 'Inter', 'Aptos', 'Arial', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #667085" x="7.2" y="88.137772" transform="rotate(-0 7.2 88.137772)">Historical backtest | Monthly observations</text>
+   </g>
+   <g id="text_3">
+    <text style="font-size: 11px; font-family: 'Inter', 'Aptos', 'Arial', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: end; fill: #667085" x="968.4" y="88.13788" transform="rotate(-0 968.4 88.13788)">01 Feb 2018 - 02 Feb 2026</text>
+   </g>
+   <g id="text_4">
+    <text style="font-size: 9.5px; font-family: 'Inter', 'Aptos', 'Arial', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #667085" x="7.2" y="157.9968" transform="rotate(-0 7.2 157.9968)">CAGR</text>
+   </g>
+   <g id="text_5">
+    <text style="font-weight: 700; font-size: 26px; font-family: 'Inter', 'Aptos', 'Arial', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #1f4e79" x="7.2" y="206.4672" transform="rotate(-0 7.2 206.4672)">25.57%</text>
+   </g>
+   <g id="text_6">
+    <text style="font-size: 9.5px; font-family: 'Inter', 'Aptos', 'Arial', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #667085" x="247.5" y="157.9968" transform="rotate(-0 247.5 157.9968)">SHARPE RATIO</text>
+   </g>
+   <g id="text_7">
+    <text style="font-weight: 700; font-size: 26px; font-family: 'Inter', 'Aptos', 'Arial', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #1f4e79" x="247.5" y="206.4672" transform="rotate(-0 247.5 206.4672)">2.040</text>
+   </g>
+   <g id="text_8">
+    <text style="font-size: 9.5px; font-family: 'Inter', 'Aptos', 'Arial', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #667085" x="487.8" y="157.9968" transform="rotate(-0 487.8 157.9968)">ANNUALIZED VOLATILITY</text>
+   </g>
+   <g id="text_9">
+    <text style="font-weight: 700; font-size: 26px; font-family: 'Inter', 'Aptos', 'Arial', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #1f2933" x="487.8" y="206.4672" transform="rotate(-0 487.8 206.4672)">10.66%</text>
+   </g>
+   <g id="text_10">
+    <text style="font-size: 9.5px; font-family: 'Inter', 'Aptos', 'Arial', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #667085" x="728.1" y="157.9968" transform="rotate(-0 728.1 157.9968)">MAXIMUM DRAWDOWN</text>
+   </g>
+   <g id="text_11">
+    <text style="font-weight: 700; font-size: 26px; font-family: 'Inter', 'Aptos', 'Arial', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #c95a5a" x="728.1" y="206.4672" transform="rotate(-0 728.1 206.4672)">-7.74%</text>
+   </g>
+   <g id="text_12">
+    <text style="font-size: 10px; font-family: 'Inter', 'Aptos', 'Arial', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #667085" x="7.2" y="324.9504" transform="rotate(-0 7.2 324.9504)">Cumulative Net Return</text>
+   </g>
+   <g id="text_13">
+    <text style="font-weight: 600; font-size: 18px; font-family: 'Inter', 'Aptos', 'Arial', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #1f2933" x="7.2" y="359.9568" transform="rotate(-0 7.2 359.9568)">518.30%</text>
+   </g>
+   <g id="text_14">
+    <text style="font-size: 10px; font-family: 'Inter', 'Aptos', 'Arial', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #667085" x="327.6" y="324.9504" transform="rotate(-0 327.6 324.9504)">Monthly Win Rate</text>
+   </g>
+   <g id="text_15">
+    <text style="font-weight: 600; font-size: 18px; font-family: 'Inter', 'Aptos', 'Arial', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #1f2933" x="327.6" y="359.9568" transform="rotate(-0 327.6 359.9568)">75.0%</text>
+   </g>
+   <g id="text_16">
+    <text style="font-size: 10px; font-family: 'Inter', 'Aptos', 'Arial', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #667085" x="648" y="324.9504" transform="rotate(-0 648 324.9504)">Average Monthly Turnover</text>
+   </g>
+   <g id="text_17">
+    <text style="font-weight: 600; font-size: 18px; font-family: 'Inter', 'Aptos', 'Arial', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #1f2933" x="648" y="359.9568" transform="rotate(-0 648 359.9568)">157.9%</text>
+   </g>
+   <g id="text_18">
+    <text style="font-size: 10px; font-family: 'Inter', 'Aptos', 'Arial', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #667085" x="7.2" y="421.8912" transform="rotate(-0 7.2 421.8912)">Average Holdings</text>
+   </g>
+   <g id="text_19">
+    <text style="font-weight: 600; font-size: 18px; font-family: 'Inter', 'Aptos', 'Arial', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #1f2933" x="7.2" y="456.8976" transform="rotate(-0 7.2 456.8976)">60.0</text>
+   </g>
+   <g id="text_20">
+    <text style="font-size: 10px; font-family: 'Inter', 'Aptos', 'Arial', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #667085" x="327.6" y="421.8912" transform="rotate(-0 327.6 421.8912)">Average Effective Holdings</text>
+   </g>
+   <g id="text_21">
+    <text style="font-weight: 600; font-size: 18px; font-family: 'Inter', 'Aptos', 'Arial', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #1f2933" x="327.6" y="456.8976" transform="rotate(-0 327.6 456.8976)">53.9</text>
+   </g>
+   <g id="text_22">
+    <text style="font-size: 10px; font-family: 'Inter', 'Aptos', 'Arial', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #667085" x="648" y="421.8912" transform="rotate(-0 648 421.8912)">Average Gross Exposure</text>
+   </g>
+   <g id="text_23">
+    <text style="font-weight: 600; font-size: 18px; font-family: 'Inter', 'Aptos', 'Arial', 'DejaVu Sans', 'Liberation Sans', sans-serif; text-anchor: start; fill: #1f2933" x="648" y="456.8976" transform="rotate(-0 648 456.8976)">100.0%</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p518431a5e3">
+   <rect x="7.2" y="7.2" width="961.2" height="538.56"/>
+  </clipPath>
+ </defs>
+</svg>

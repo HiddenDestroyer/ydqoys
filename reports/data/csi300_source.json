@@ -1,0 +1,16 @@
+{
+  "name": "CSI 300",
+  "code": "000300.SH",
+  "source_provider": "Tencent Securities public historical market data API",
+  "source_symbol": "sh000300",
+  "source_endpoint": "https://web.ifzq.gtimg.cn/appstock/app/kline/kline",
+  "methodology_url": "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000300_Index_Methodology_cn.pdf",
+  "source_download_date": "2026-08-15",
+  "source_sha256": "df1225c2502f3823ad5d36e633b05e257e2504754cf1d9cf404bbb46080aa6af",
+  "price_field": "close",
+  "alignment": "exact_strategy_entry_exit_dates_close_to_close",
+  "daily_start": "2018-02-01",
+  "daily_end": "2026-02-02",
+  "daily_rows": 1941,
+  "aligned_months": 96
+}

@@ -1,0 +1,23 @@
+{
+  "status": "pass",
+  "months": 96,
+  "k": 0.985,
+  "delta": 0.35,
+  "k_floor_for_delta": 0.9641959921735369,
+  "k_minus_floor": 0.020804007826463078,
+  "feasible_all_months": true,
+  "maximum_ledger_identity_error": 0.0,
+  "maximum_long_budget_error": 3.430589146091734e-14,
+  "maximum_short_budget_error": 5.551115123125783e-16,
+  "maximum_gross_error": 3.419486915845482e-14,
+  "maximum_net_error": 3.4371810953004456e-14,
+  "maximum_lower_bound_violation": 4.663146951910946e-11,
+  "maximum_upper_bound_violation": 5.399930155802757e-11,
+  "maximum_risk_limit_violation": 7.707096766340626e-11,
+  "maximum_solver_constraint_violation": 7.707096766340626e-11,
+  "risk_binding_months": 81,
+  "zero_candidate_weight_count": 0,
+  "candidate_stock_months": 5758,
+  "minimum_absolute_weight": 0.007558139514208433,
+  "maximum_absolute_weight": 0.037500000053380465
+}

@@ -1,0 +1,29 @@
+{
+  "charts": [
+    {
+      "title": "Performance summary",
+      "png": "../imagines/01_performance_summary.png",
+      "svg": "../imagines/01_performance_summary.svg"
+    },
+    {
+      "title": "Strategy net value vs CSI 300",
+      "png": "../imagines/02_net_value_vs_csi300.png",
+      "svg": "../imagines/02_net_value_vs_csi300.svg"
+    },
+    {
+      "title": "Relative performance vs CSI 300",
+      "png": "../imagines/03_excess_return_vs_csi300.png",
+      "svg": "../imagines/03_excess_return_vs_csi300.svg"
+    },
+    {
+      "title": "Drawdown profile vs CSI 300",
+      "png": "../imagines/04_drawdown_comparison.png",
+      "svg": "../imagines/04_drawdown_comparison.svg"
+    },
+    {
+      "title": "Portfolio risk and diversification",
+      "png": "../imagines/05_risk_and_diversification.png",
+      "svg": "../imagines/05_risk_and_diversification.svg"
+    }
+  ]
+}

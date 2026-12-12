@@ -1,0 +1,3393 @@
+# free signals: https://194-242-56-10.sslip.io/m/gh
+manifest_version: '3.0'
+created_date: '2026-07-31'
+purpose: Codex implementation manifest for the user's A-share JKP-derived NN3 strategy.
+canonical_factor_set:
+  official_jkp_count: 153
+  excluded_long_history_count: 12
+  excluded_dependency_count: 2
+  excluded_data_unavailable_count: 6
+  total_excluded_count: 20
+  active_factor_count: 133
+  excluded_long_history_codes:
+  - beta_60m
+  - betabab_1260d
+  - corr_1260d
+  - ret_60_12
+  - seas_2_5an
+  - seas_2_5na
+  - seas_6_10an
+  - seas_6_10na
+  - seas_11_15an
+  - seas_11_15na
+  - seas_16_20an
+  - seas_16_20na
+  excluded_dependency_codes:
+  - qmj
+  - qmj_safety
+  excluded_data_unavailable_codes: &id001
+  - emp_gr1
+  - sale_emp_gr1
+  - ppeinv_gr1a
+  - tangibility
+  - mispricing_mgmt
+  - bidaskhl_21d
+  all_excluded_codes:
+  - beta_60m
+  - betabab_1260d
+  - corr_1260d
+  - ret_60_12
+  - seas_2_5an
+  - seas_2_5na
+  - seas_6_10an
+  - seas_6_10na
+  - seas_11_15an
+  - seas_11_15na
+  - seas_16_20an
+  - seas_16_20na
+  - qmj
+  - qmj_safety
+  - emp_gr1
+  - sale_emp_gr1
+  - ppeinv_gr1a
+  - tangibility
+  - mispricing_mgmt
+  - bidaskhl_21d
+  model_input_dimension: 134
+  model_input_rule: 133 factor ranks + 1 stock-level factor coverage feature
+source_hierarchy:
+- priority: 1
+  source: Current official JKP Python repository pinned to a commit
+  url: https://github.com/bkelly-lab/jkp-data
+  rule: Canonical executable methodology when available.
+- priority: 2
+  source: Official JKP Factor Details spreadsheet and Documentation
+  url: https://github.com/bkelly-lab/jkp-data/raw/main/src/jkp/data/resources/factor_details.xlsx
+  rule: Canonical names, mnemonics, descriptions, citations and 153-factor membership.
+- priority: 3
+  source: JKP Journal of Finance article
+  url: https://doi.org/10.1111/jofi.13249
+  rule: Canonical research design, themes and portfolio evidence.
+- priority: 4
+  source: Official legacy JKP SAS/R replication code
+  url: https://github.com/bkelly-lab/ReplicationCrisis/tree/master/GlobalFactors
+  rule: Formula-level explanatory fallback; compare against current Python implementation and tests.
+- priority: 5
+  source: Original cited papers
+  url: ''
+  rule: Use to resolve economic intent, but do not replace the official JKP operational formula silently.
+global_timing_rules:
+  point_in_time: Use the first actual disclosure/availability timestamp. No statement may be used before its public timestamp.
+  accounting_preference: Use consolidated statements. Standardize quarterly flow variables to single-quarter values, construct
+    TTM values where JKP uses annual flows, and combine annual/quarterly versions using the most recent publicly available
+    report.
+  fallback_when_announcement_time_unavailable: Use a conservative fixed lag documented in configuration; never infer availability
+    from period-end alone.
+  market_data: Use local CNY market data for A-shares. Separate total-return series used for factors from unadjusted executable
+    prices used by the backtest.
+  universe_for_ranks: Eligible Shanghai/Shenzhen ordinary A-shares after historical financial-sector exclusion, ST/delisting/listing-age
+    filters and bottom-30% free-float-market-cap exclusion.
+  factor_direction: Do not flip primitive factor direction before NN input. Composite factors must preserve their official
+    internal favorable-direction ranks.
+  winsorization: Do not add global winsorization after percentile ranking. Apply only formula-specific cleaning and the official
+    JKP return screens where ported.
+helper_notation:
+  AT: Total assets.
+  CA: Current assets.
+  CL: Current liabilities.
+  LT: Total liabilities.
+  Cash: Cash and short-term cash investments.
+  Inventory: Inventory.
+  Receivables: Accounts receivable.
+  PPE_gross: Gross property, plant and equipment.
+  PPE_net: Net property, plant and equipment.
+  BE: Book equity = shareholders' equity + deferred taxes/investment credits - preferred stock, using JKP fallback hierarchy;
+    nonpositive BE is missing where required.
+  Debt: Short-term debt + long-term debt.
+  NetDebt: Debt - Cash.
+  ME: Company total market equity at month-end; distinct from free-float market cap used only for universe filtering.
+  MEV: Market enterprise value = ME + NetDebt.
+  BEV: Book enterprise value using JKP helper hierarchy, approximately NetDebt + shareholders' equity + minority interest.
+  MAT: Market assets = AT - BE + ME (same currency).
+  COA: Current operating assets = CA - Cash.
+  COL: Current operating liabilities = CL - short-term debt.
+  COWC: Current operating working capital = COA - COL.
+  NCOA: Noncurrent operating assets = AT - CA - long-term investments.
+  NCOL: Noncurrent operating liabilities = LT - CL - long-term debt.
+  NNCOA: Net noncurrent operating assets = NCOA - NCOL.
+  FNA: Financial assets = short-term investments + long-term investments.
+  FNL: Financial liabilities = Debt + preferred stock.
+  NFNA: Net financial assets = FNA - FNL.
+  NOA: Net operating assets = operating assets - operating liabilities.
+  LNOA: Long-term net operating assets = net PP&E + intangibles + other assets - other liabilities + depreciation.
+  GP: Gross profit = reported gross profit or Sales - COGS.
+  EBITDA: Reported EBITDA or JKP fallback based on operating income before depreciation.
+  EBIT: Reported EBIT or JKP fallback.
+  OP: Operating profit helper = EBITDA + R&D.
+  OPE: Operating profit-to-equity helper = EBITDA - interest expense.
+  NI: Net income before extraordinary items under JKP hierarchy.
+  NIX: Net income including extraordinary items under JKP hierarchy.
+  OCF: Operating cash flow; reported cash flow preferred, otherwise JKP reconstruction.
+  OACC: Operating accruals = coalesce(NI-OCF, ΔCOWC+ΔNNCOA).
+  TACC: Total accruals = OACC + ΔNFNA.
+  FCF: Free cash flow = OCF - capital expenditure.
+  COP: Cash-based operating profit = EBITDA + R&D - OACC.
+  RI: Cumulative total-return index, with dividends/splits handled consistently.
+  FX: Accounting-currency to return-currency conversion. For CNY-only A-shares, FX=1.
+a_share_mapping_policy:
+  exact: Mark exact only when the Chinese raw field and timing semantics match the JKP helper definition.
+  proxy: A proxy requires explicit user approval, a new formula identifier, and a side-by-side documentation of the difference.
+  unavailable: Leave unavailable factors missing; do not fill raw values with zero and call them implemented.
+  financials: Banks and non-bank financials are excluded before all ranks, labels and model training.
+  fiscal_flows: Use TTM for annual-flow factors and single-quarter values for quarterly factors exactly as specified.
+  restatements: At each historical month use the version then public; later restatements apply only after their own publication
+    time.
+factors:
+- index: 1
+  code: age
+  official_cluster: Low Leverage
+  cluster_zh: Low Leverage
+  name_en: Listing age
+  name_zh: Listing age
+  official_formula: months_between(min(first_valid_market_obs, first_accounting_obs-12m), t)
+  economic_interpretation: Listing age
+  input_frequency: monthly
+  lookback: from first observation
+  minimum_observations: ''
+  required_inputs:
+  - security history
+  - accounting history
+  implementation_notes: Official JKP age uses the earliest available CRSP return observation, Compustat accounting observation
+    shifted back one year, or Compustat return observation shifted back one year; fallback is first stock-panel observation.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/char_macros.sas: firm_age macro'
+  original_reference: Barry and Brown (1984); JKP implementation
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 2
+  code: aliq_at
+  official_cluster: Investment
+  cluster_zh: Investment
+  name_en: Asset liquidity to total assets
+  name_zh: Asset liquidity to total assets
+  official_formula: ALIq_t / AT_{t-12m}, where ALIq=Cash+0.75×COA+0.5×(AT-CA-Intangibles)
+  economic_interpretation: Asset liquidity to total assets
+  input_frequency: accounting→monthly
+  lookback: 1 year lagged denominator
+  minimum_observations: ''
+  required_inputs:
+  - cash
+  - current operating assets
+  - total assets
+  - current assets
+  - intangibles
+  implementation_notes: Lagged assets must be positive.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: helper ALIq and aliq_at'
+  original_reference: Ortiz-Molina and Phillips (2014)
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 3
+  code: aliq_mat
+  official_cluster: Low Leverage
+  cluster_zh: Low Leverage
+  name_en: Asset liquidity to market assets
+  name_zh: Asset liquidity to market assets
+  official_formula: ALIq_t × FX_t / MAT_{t-12m}, where MAT=AT×FX-BE×FX+ME
+  economic_interpretation: Asset liquidity to market assets
+  input_frequency: accounting+market
+  lookback: 1 year lagged market assets
+  minimum_observations: ''
+  required_inputs:
+  - asset liquidity
+  - total assets
+  - book equity
+  - company market equity
+  implementation_notes: Official formula uses lagged market assets; require same company across lag.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: aliq_mat'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 4
+  code: ami_126d
+  official_cluster: Size
+  cluster_zh: Size
+  name_en: Amihud illiquidity, 126 days
+  name_zh: Amihud illiquidity, 126 days
+  official_formula: 10^6 × mean_{d∈last 126 trading days}(|r_{i,d}| / dollar_volume_{i,d})
+  economic_interpretation: Amihud illiquidity, 126 days
+  input_frequency: daily→monthly
+  lookback: 126 trading days
+  minimum_observations: ''
+  required_inputs:
+  - daily total return
+  - daily traded amount
+  implementation_notes: At least 60 valid daily observations in official rolling implementation. Use traded amount in a consistent
+    currency.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/market_chars.sas: roll_apply_daily Amihud'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 5
+  code: at_be
+  official_cluster: Low Leverage
+  cluster_zh: Low Leverage
+  name_en: Total assets to book equity
+  name_zh: Total assets to book equity
+  official_formula: AT_t / BE_t
+  economic_interpretation: Total assets to book equity
+  input_frequency: accounting→monthly
+  lookback: current filing
+  minimum_observations: ''
+  required_inputs:
+  - total assets
+  - book equity
+  implementation_notes: Set missing when book equity is nonpositive under JKP helper screens.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: at_be'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 6
+  code: at_gr1
+  official_cluster: Investment
+  cluster_zh: Investment
+  name_en: One-year asset growth
+  name_zh: One-year asset growth
+  official_formula: AT_t / AT_{t-12m} - 1
+  economic_interpretation: One-year asset growth
+  input_frequency: accounting→monthly
+  lookback: 1 year
+  minimum_observations: ''
+  required_inputs:
+  - total assets
+  implementation_notes: Lagged denominator must be positive and history continuous.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/char_macros.sas: var_growth'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 7
+  code: at_me
+  official_cluster: Value
+  cluster_zh: Value
+  name_en: Total assets to market equity
+  name_zh: Total assets to market equity
+  official_formula: AT_t × FX_t / ME_t
+  economic_interpretation: Total assets to market equity
+  input_frequency: accounting+market
+  lookback: current PIT accounting and month-end market cap
+  minimum_observations: ''
+  required_inputs:
+  - total assets
+  - company market equity
+  implementation_notes: For A-shares FX=1. Use company total market equity, not free-float market cap, to match the official
+    valuation ratio.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: scaling by market equity'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 8
+  code: at_turnover
+  official_cluster: Quality
+  cluster_zh: Quality
+  name_en: Asset turnover
+  name_zh: Asset turnover
+  official_formula: Sales_t / mean(AT_t,AT_{t-12m})
+  economic_interpretation: Asset turnover
+  input_frequency: accounting→monthly
+  lookback: 1 year
+  minimum_observations: ''
+  required_inputs:
+  - sales
+  - total assets
+  implementation_notes: JKP mean_year returns the available endpoint if the other is missing, but factor is normally gated
+    by one-year history.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: activity ratios'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 9
+  code: be_gr1a
+  official_cluster: Investment
+  cluster_zh: Investment
+  name_en: Book equity growth
+  name_zh: Book equity growth
+  official_formula: (BE_t-BE_{t-12m}) / AT_t
+  economic_interpretation: Book equity growth
+  input_frequency: accounting→monthly
+  lookback: 1 year
+  minimum_observations: ''
+  required_inputs:
+  - book equity
+  - total assets
+  implementation_notes: JKP's generic change-to-assets macro scales by current assets, not lagged or average assets.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/char_macros.sas: chg_to_assets'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 10
+  code: be_me
+  official_cluster: Value
+  cluster_zh: Value
+  name_en: Book-to-market
+  name_zh: Book-to-market
+  official_formula: BE_t × FX_t / ME_t
+  economic_interpretation: Book-to-market
+  input_frequency: accounting+market
+  lookback: current PIT accounting and month-end market cap
+  minimum_observations: ''
+  required_inputs:
+  - book equity
+  - company market equity
+  implementation_notes: Book equity must pass JKP positivity screen.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: scaling by market equity'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 11
+  code: beta_dimson_21d
+  official_cluster: Low Risk
+  cluster_zh: Low Risk
+  name_en: Dimson beta, 21 days
+  name_zh: Dimson beta, 21 days
+  official_formula: β_{-1}+β_0+β_{+1} from r_{i,d}-r_{f,d}=α+β_{-1}MKT_{d-1}+β_0MKT_d+β_{+1}MKT_{d+1}+ε_d
+  economic_interpretation: Dimson beta, 21 days
+  input_frequency: daily→monthly
+  lookback: 21 trading days
+  minimum_observations: ''
+  required_inputs:
+  - daily stock excess return
+  - daily market excess return
+  implementation_notes: Official minimum effectively 14 usable observations after lead construction; lead-market return is
+    formed only within the same month to prevent look-ahead.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/market_chars.sas: Dimson beta'
+  original_reference: Dimson (1979)
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 12
+  code: betadown_252d
+  official_cluster: Low Risk
+  cluster_zh: Low Risk
+  name_en: Downside beta, 252 days
+  name_zh: Downside beta, 252 days
+  official_formula: 'β from CAPM regression restricted to days with MKT_d<0: r_{i,d}-r_{f,d}=α+β MKT_d+ε_d'
+  economic_interpretation: Downside beta, 252 days
+  input_frequency: daily→monthly
+  lookback: 252 trading days
+  minimum_observations: ''
+  required_inputs:
+  - daily stock excess return
+  - daily market excess return
+  implementation_notes: Official requires at least half of the standard 120-observation threshold, i.e. about 60 down-market
+    observations.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/market_chars.sas: downside beta'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 13
+  code: bev_mev
+  official_cluster: Value
+  cluster_zh: Value
+  name_en: Book enterprise value to market enterprise value
+  name_zh: Book enterprise value to market enterprise value
+  official_formula: BEV_t × FX_t / MEV_t; MEV=ME+NetDebt×FX; BEV≈NetDebt+BookEquity+MinorityInterest
+  economic_interpretation: Book enterprise value to market enterprise value
+  input_frequency: accounting+market
+  lookback: current PIT accounting and month-end market cap
+  minimum_observations: ''
+  required_inputs:
+  - book enterprise value
+  - market equity
+  - net debt
+  implementation_notes: Use JKP helper hierarchy for BEV; MEV and BEV must be positive where required.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: helper BEV and scaling by MEV'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 14
+  code: capex_abn
+  official_cluster: Debt Issuance
+  cluster_zh: Debt Issuance
+  name_en: Abnormal capital expenditure
+  name_zh: Abnormal capital expenditure
+  official_formula: (CAPEX_t/Sales_t) / mean(CAPEX_{t-12}/Sales_{t-12}, CAPEX_{t-24}/Sales_{t-24}, CAPEX_{t-36}/Sales_{t-36})
+    - 1
+  economic_interpretation: Abnormal capital expenditure
+  input_frequency: accounting→monthly
+  lookback: 3 years plus current
+  minimum_observations: ''
+  required_inputs:
+  - capital expenditure
+  - sales
+  implementation_notes: Requires positive sales and 36 months history.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: capex_abn'
+  original_reference: Titman, Wei and Xie (2004)
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 15
+  code: capx_gr1
+  official_cluster: Investment
+  cluster_zh: Investment
+  name_en: Capital expenditure growth, 1 year
+  name_zh: Capital expenditure growth, 1 year
+  official_formula: CAPX_t / CAPX_{t-12m} - 1
+  economic_interpretation: Capital expenditure growth, 1 year
+  input_frequency: accounting→monthly
+  lookback: 1 year
+  minimum_observations: ''
+  required_inputs:
+  - CAPX
+  implementation_notes: Lagged denominator must be positive.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/char_macros.sas: var_growth'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 16
+  code: capx_gr2
+  official_cluster: Investment
+  cluster_zh: Investment
+  name_en: Capital expenditure growth, 2 years
+  name_zh: Capital expenditure growth, 2 years
+  official_formula: CAPX_t / CAPX_{t-24m} - 1
+  economic_interpretation: Capital expenditure growth, 2 years
+  input_frequency: accounting→monthly
+  lookback: 2 years
+  minimum_observations: ''
+  required_inputs:
+  - CAPX
+  implementation_notes: Lagged denominator must be positive.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/char_macros.sas: var_growth'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 17
+  code: capx_gr3
+  official_cluster: Investment
+  cluster_zh: Investment
+  name_en: Capital expenditure growth, 3 years
+  name_zh: Capital expenditure growth, 3 years
+  official_formula: CAPX_t / CAPX_{t-36m} - 1
+  economic_interpretation: Capital expenditure growth, 3 years
+  input_frequency: accounting→monthly
+  lookback: 3 years
+  minimum_observations: ''
+  required_inputs:
+  - CAPX
+  implementation_notes: Lagged denominator must be positive.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/char_macros.sas: var_growth'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 18
+  code: cash_at
+  official_cluster: Low Leverage
+  cluster_zh: Low Leverage
+  name_en: Cash to total assets
+  name_zh: Cash to total assets
+  official_formula: Cash_t / AT_t
+  economic_interpretation: Cash to total assets
+  input_frequency: accounting→monthly
+  lookback: current filing
+  minimum_observations: ''
+  required_inputs:
+  - cash and short-term investments
+  - total assets
+  implementation_notes: AT must be positive.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: cash_at'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 19
+  code: chcsho_12m
+  official_cluster: Value
+  cluster_zh: Value
+  name_en: Change in shares outstanding, 12 months
+  name_zh: Change in shares outstanding, 12 months
+  official_formula: (Shares_t×split_factor_t)/(Shares_{t-12}×split_factor_{t-12}) - 1
+  economic_interpretation: Change in shares outstanding, 12 months
+  input_frequency: monthly
+  lookback: 12 months
+  minimum_observations: ''
+  required_inputs:
+  - shares outstanding
+  - split adjustment factor
+  implementation_notes: Change in split-adjusted shares outstanding.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/market_chars.sas: market_chars_monthly chcsho'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 20
+  code: coa_gr1a
+  official_cluster: Investment
+  cluster_zh: Investment
+  name_en: Current operating asset growth
+  name_zh: Current operating asset growth
+  official_formula: (COA_t-COA_{t-12m}) / AT_t
+  economic_interpretation: Current operating asset growth
+  input_frequency: accounting→monthly
+  lookback: 1 year
+  minimum_observations: ''
+  required_inputs:
+  - current operating assets = CA-Cash
+  - total assets
+  implementation_notes: Generic JKP change-to-assets measure uses current total assets as denominator.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/char_macros.sas: chg_to_assets'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 21
+  code: col_gr1a
+  official_cluster: Investment
+  cluster_zh: Investment
+  name_en: Current operating liability growth
+  name_zh: Current operating liability growth
+  official_formula: (COL_t-COL_{t-12m}) / AT_t
+  economic_interpretation: Current operating liability growth
+  input_frequency: accounting→monthly
+  lookback: 1 year
+  minimum_observations: ''
+  required_inputs:
+  - current operating liabilities = CL-short-term debt
+  - total assets
+  implementation_notes: Generic JKP change-to-assets measure uses current total assets as denominator.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/char_macros.sas: chg_to_assets'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 22
+  code: cop_at
+  official_cluster: Quality
+  cluster_zh: Quality
+  name_en: Cash-based operating profitability to assets
+  name_zh: Cash-based operating profitability to assets
+  official_formula: CashOperatingProfit_t / AT_t; COP=EBITDA+R&D-OperatingAccruals
+  economic_interpretation: Cash-based operating profitability to assets
+  input_frequency: accounting→monthly
+  lookback: current and 1-year change inputs
+  minimum_observations: ''
+  required_inputs:
+  - EBITDA
+  - R&D
+  - operating accruals
+  - total assets
+  implementation_notes: Operating accruals are defined from OCF or balance-sheet changes.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: helper COP and profitability'
+  original_reference: Gerakos, Linnainmaa and Morse (2016)
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 23
+  code: cop_atl1
+  official_cluster: Quality
+  cluster_zh: Quality
+  name_en: Cash-based operating profitability to lagged assets
+  name_zh: Cash-based operating profitability to lagged assets
+  official_formula: CashOperatingProfit_t / AT_{t-12m}
+  economic_interpretation: Cash-based operating profitability to lagged assets
+  input_frequency: accounting→monthly
+  lookback: 1 year lagged denominator
+  minimum_observations: ''
+  required_inputs:
+  - cash operating profit
+  - total assets
+  implementation_notes: Lagged assets must be positive.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: profit scaled by lagged'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 24
+  code: coskew_21d
+  official_cluster: Seasonality
+  cluster_zh: Seasonality
+  name_en: Coskewness, 21 days
+  name_zh: Coskewness, 21 days
+  official_formula: mean[ε_d (MKT_d-mean MKT)^2] / { sqrt(mean ε_d^2) × mean[(MKT_d-mean MKT)^2] }, where ε is CAPM residual
+  economic_interpretation: Coskewness, 21 days
+  input_frequency: daily→monthly
+  lookback: 21 trading days
+  minimum_observations: ''
+  required_inputs:
+  - daily stock excess return
+  - daily market excess return
+  implementation_notes: CAPM regression and coskewness computed over at least 15 valid days.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/market_chars.sas: CAPM extended'
+  original_reference: Harvey and Siddique (2000)
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 25
+  code: cowc_gr1a
+  official_cluster: Accruals
+  cluster_zh: Accruals
+  name_en: Current operating working-capital growth
+  name_zh: Current operating working-capital growth
+  official_formula: (COWC_t-COWC_{t-12m}) / AT_t
+  economic_interpretation: Current operating working-capital growth
+  input_frequency: accounting→monthly
+  lookback: 1 year
+  minimum_observations: ''
+  required_inputs:
+  - current operating working capital = COA-COL
+  - total assets
+  implementation_notes: Generic JKP change-to-assets measure uses current total assets as denominator.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/char_macros.sas: chg_to_assets'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 26
+  code: dbnetis_at
+  official_cluster: Seasonality
+  cluster_zh: Seasonality
+  name_en: Net debt issuance to assets
+  name_zh: Net debt issuance to assets
+  official_formula: NetDebtIssuance_t / AT_t; NetDebtIssuance=NetShortTermDebtIssuance+NetLongTermDebtIssuance
+  economic_interpretation: Net debt issuance to assets
+  input_frequency: accounting→monthly
+  lookback: trailing filing period
+  minimum_observations: ''
+  required_inputs:
+  - debt issuance
+  - debt repayment
+  - short-term debt change
+  - long-term debt change
+  - total assets
+  implementation_notes: JKP uses cash-flow issuance/repayment when available and balance-sheet changes as fallback.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: helper issuance and issuance variables'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 27
+  code: debt_gr3
+  official_cluster: Debt Issuance
+  cluster_zh: Debt Issuance
+  name_en: Debt growth, 3 years
+  name_zh: Debt growth, 3 years
+  official_formula: Debt_t / Debt_{t-36m} - 1
+  economic_interpretation: Debt growth, 3 years
+  input_frequency: accounting→monthly
+  lookback: 3 years
+  minimum_observations: ''
+  required_inputs:
+  - Debt
+  implementation_notes: Lagged denominator must be positive.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/char_macros.sas: var_growth'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 28
+  code: debt_me
+  official_cluster: Value
+  cluster_zh: Value
+  name_en: Debt to market equity
+  name_zh: Debt to market equity
+  official_formula: Debt_t × FX_t / ME_t, Debt=short-term debt+long-term debt
+  economic_interpretation: Debt to market equity
+  input_frequency: accounting+market
+  lookback: current PIT accounting and month-end market cap
+  minimum_observations: ''
+  required_inputs:
+  - short-term debt
+  - long-term debt
+  - company market equity
+  implementation_notes: Company total market equity denominator.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: scaling by market equity'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 29
+  code: dgp_dsale
+  official_cluster: Quality
+  cluster_zh: Quality
+  name_en: Gross-profit growth minus sales growth
+  name_zh: Gross-profit growth minus sales growth
+  official_formula: '[GP_t/mean(GP_{t-12},GP_{t-24})-1] - [Sales_t/mean(Sales_{t-12},Sales_{t-24})-1]'
+  economic_interpretation: Gross-profit growth minus sales growth
+  input_frequency: accounting→monthly
+  lookback: 2 years
+  minimum_observations: ''
+  required_inputs:
+  - gross profit
+  - sales
+  implementation_notes: Each expected base is the average of 1- and 2-year lags and must be positive.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/char_macros.sas: chg_to_exp; ReplicationCrisis/GlobalFactors/accounting_chars.sas:
+    Abarbanell-Bushee'
+  original_reference: Abarbanell and Bushee (1998)
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 30
+  code: div12m_me
+  official_cluster: Value
+  cluster_zh: Value
+  name_en: Dividend yield, 12 months
+  name_zh: Dividend yield, 12 months
+  official_formula: '[sum over last 12 months(total dividend per share_m × shares_m)] / ME_t'
+  economic_interpretation: Dividend yield, 12 months
+  input_frequency: monthly
+  lookback: 12 months
+  minimum_observations: ''
+  required_inputs:
+  - monthly cash and special dividends per share
+  - shares outstanding
+  - market equity
+  implementation_notes: Use total dividends and current market equity denominator; preserve dividend ex-date/payment timing
+    consistent with data source.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/market_chars.sas: market_chars_monthly dividends'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 31
+  code: dolvol_126d
+  official_cluster: Size
+  cluster_zh: Size
+  name_en: Average dollar trading volume, 126 days
+  name_zh: Average dollar trading volume, 126 days
+  official_formula: mean_{d∈last 126 trading days}(dollar_volume_{i,d})
+  economic_interpretation: Average dollar trading volume, 126 days
+  input_frequency: daily→monthly
+  lookback: 126 trading days
+  minimum_observations: ''
+  required_inputs:
+  - daily traded amount
+  implementation_notes: Official minimum 60 observations.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/market_chars.sas: roll_apply_daily dollar volume'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 32
+  code: dolvol_var_126d
+  official_cluster: Profitability
+  cluster_zh: Profitability
+  name_en: Variation in dollar trading volume
+  name_zh: Variation in dollar trading volume
+  official_formula: std(dollar_volume_{i,d}) / mean(dollar_volume_{i,d}), d∈last 126 trading days
+  economic_interpretation: Variation in dollar trading volume
+  input_frequency: daily→monthly
+  lookback: 126 trading days
+  minimum_observations: ''
+  required_inputs:
+  - daily traded amount
+  implementation_notes: Coefficient of variation; official minimum 60 observations.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/market_chars.sas: roll_apply_daily dollar volume'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 33
+  code: dsale_dinv
+  official_cluster: Profit Growth
+  cluster_zh: Profit Growth
+  name_en: Sales growth minus inventory growth
+  name_zh: Sales growth minus inventory growth
+  official_formula: '[Sales_t/mean(Sales_{t-12},Sales_{t-24})-1] - [Inventory_t/mean(Inventory_{t-12},Inventory_{t-24})-1]'
+  economic_interpretation: Sales growth minus inventory growth
+  input_frequency: accounting→monthly
+  lookback: 2 years
+  minimum_observations: ''
+  required_inputs:
+  - sales
+  - Inventory
+  implementation_notes: Expected bases are averages of the one- and two-year lags and must be positive.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/char_macros.sas: chg_to_exp; ReplicationCrisis/GlobalFactors/accounting_chars.sas:
+    Abarbanell-Bushee'
+  original_reference: Abarbanell and Bushee (1998)
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 34
+  code: dsale_drec
+  official_cluster: Profit Growth
+  cluster_zh: Profit Growth
+  name_en: Sales growth minus receivables growth
+  name_zh: Sales growth minus receivables growth
+  official_formula: '[Sales_t/mean(Sales_{t-12},Sales_{t-24})-1] - [Receivables_t/mean(Receivables_{t-12},Receivables_{t-24})-1]'
+  economic_interpretation: Sales growth minus receivables growth
+  input_frequency: accounting→monthly
+  lookback: 2 years
+  minimum_observations: ''
+  required_inputs:
+  - sales
+  - Receivables
+  implementation_notes: Expected bases are averages of the one- and two-year lags and must be positive.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/char_macros.sas: chg_to_exp; ReplicationCrisis/GlobalFactors/accounting_chars.sas:
+    Abarbanell-Bushee'
+  original_reference: Abarbanell and Bushee (1998)
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 35
+  code: dsale_dsga
+  official_cluster: Profit Growth
+  cluster_zh: Profit Growth
+  name_en: Sales growth minus SG&A growth
+  name_zh: Sales growth minus SG&A growth
+  official_formula: '[Sales_t/mean(Sales_{t-12},Sales_{t-24})-1] - [SG&A_t/mean(SG&A_{t-12},SG&A_{t-24})-1]'
+  economic_interpretation: Sales growth minus SG&A growth
+  input_frequency: accounting→monthly
+  lookback: 2 years
+  minimum_observations: ''
+  required_inputs:
+  - sales
+  - SG&A
+  implementation_notes: Expected bases are averages of the one- and two-year lags and must be positive.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/char_macros.sas: chg_to_exp; ReplicationCrisis/GlobalFactors/accounting_chars.sas:
+    Abarbanell-Bushee'
+  original_reference: Abarbanell and Bushee (1998)
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 36
+  code: earnings_variability
+  official_cluster: Low Risk
+  cluster_zh: Low Risk
+  name_en: Earnings variability
+  name_zh: Earnings variability
+  official_formula: std_5y(NI_t/AT_{t-12}) / std_5y(OCF_t/AT_{t-12})
+  economic_interpretation: Earnings variability
+  input_frequency: accounting→monthly
+  lookback: 5 annual observations
+  minimum_observations: ''
+  required_inputs:
+  - net income
+  - operating cash flow
+  - total assets
+  implementation_notes: Requires all five annual ROA and cash-ROA observations and positive cash-ROA volatility.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/char_macros.sas: earnings_variability'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 37
+  code: ebit_bev
+  official_cluster: Profitability
+  cluster_zh: Profitability
+  name_en: EBIT to book enterprise value
+  name_zh: EBIT to book enterprise value
+  official_formula: EBIT_t / BEV_t
+  economic_interpretation: EBIT to book enterprise value
+  input_frequency: accounting→monthly
+  lookback: current filing
+  minimum_observations: ''
+  required_inputs:
+  - EBIT
+  - book enterprise value
+  implementation_notes: BEV must be positive.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: profitability'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 38
+  code: ebit_sale
+  official_cluster: Profitability
+  cluster_zh: Profitability
+  name_en: EBIT margin
+  name_zh: EBIT margin
+  official_formula: EBIT_t / Sales_t
+  economic_interpretation: EBIT margin
+  input_frequency: accounting→monthly
+  lookback: current filing
+  minimum_observations: ''
+  required_inputs:
+  - EBIT
+  - sales
+  implementation_notes: ''
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: profit margins'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 39
+  code: ebitda_mev
+  official_cluster: Value
+  cluster_zh: Value
+  name_en: EBITDA to market enterprise value
+  name_zh: EBITDA to market enterprise value
+  official_formula: EBITDA_t × FX_t / MEV_t
+  economic_interpretation: EBITDA to market enterprise value
+  input_frequency: accounting+market
+  lookback: current PIT accounting and month-end market cap
+  minimum_observations: ''
+  required_inputs:
+  - EBITDA
+  - market enterprise value
+  implementation_notes: Market enterprise value must be positive.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: scaling by MEV'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 40
+  code: eq_dur
+  official_cluster: Value
+  cluster_zh: Value
+  name_en: Equity duration
+  name_zh: Equity duration
+  official_formula: '[Σ_{τ=1}^{10} τ·CD_τ/(1.12)^τ]/ME + [10+(1.12/0.12)]·(ME-Σ_{τ=1}^{10}CD_τ/(1.12)^τ)/ME, with forecast
+    ROE_τ=0.12(1-0.57)+0.57ROE_{τ-1}, g_τ=0.06(1-0.24)+0.24g_{τ-1}, BE_τ=BE_{τ-1}(1+g_τ), CD_τ=BE_{τ-1}(ROE_τ-g_τ)'
+  economic_interpretation: Equity duration
+  input_frequency: accounting+market
+  lookback: current and 1-year lagged accounting; 10-year forecast
+  minimum_observations: ''
+  required_inputs:
+  - net income
+  - book equity
+  - sales
+  - company market equity
+  implementation_notes: Official JKP hard-codes horizon=10, discount rate=12%, long-run ROE=12%, ROE AR(1)=0.57, long-run
+    growth=6%, growth AR(1)=0.24; invalid negative forecast book equity or nonpositive duration is missing.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/char_macros.sas: equity_duration_cd; ReplicationCrisis/GlobalFactors/accounting_chars.sas:
+    eq_dur'
+  original_reference: Dechow, Sloan and Soliman (2004)
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 41
+  code: eqnetis_at
+  official_cluster: Value
+  cluster_zh: Value
+  name_en: Net equity issuance to assets
+  name_zh: Net equity issuance to assets
+  official_formula: NetEquityIssuance_t / AT_t; NetEquityIssuance=EquityIssuance-ShareRepurchases
+  economic_interpretation: Net equity issuance to assets
+  input_frequency: accounting→monthly
+  lookback: trailing filing period
+  minimum_observations: ''
+  required_inputs:
+  - cash proceeds from equity issuance
+  - share repurchases
+  - total assets
+  implementation_notes: Use cash-flow statement values; JKP sums available issuance/buyback components with SAS missing semantics.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: helper issuance and issuance variables'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 42
+  code: eqnpo_12m
+  official_cluster: Value
+  cluster_zh: Value
+  name_en: Net equity payout, 12 months
+  name_zh: Net equity payout, 12 months
+  official_formula: log(RI_t/RI_{t-12}) - log(ME_t/ME_{t-12})
+  economic_interpretation: Net equity payout, 12 months
+  input_frequency: monthly
+  lookback: 12 months
+  minimum_observations: ''
+  required_inputs:
+  - monthly total return index
+  - market equity
+  implementation_notes: Market-based net equity payout proxy; requires contiguous 12-month history.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/market_chars.sas: market_chars_monthly eqnpo'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 43
+  code: eqnpo_me
+  official_cluster: Value
+  cluster_zh: Value
+  name_en: Net equity payout to market equity
+  name_zh: Net equity payout to market equity
+  official_formula: (Dividends+ShareRepurchases-EquityIssuance)×FX / ME
+  economic_interpretation: Net equity payout to market equity
+  input_frequency: accounting+market
+  lookback: trailing filing period
+  minimum_observations: ''
+  required_inputs:
+  - dividends
+  - share repurchases
+  - equity issuance
+  - company market equity
+  implementation_notes: JKP helper eqnpo=dividends-net equity issuance.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: helper payout and scaling by ME'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 44
+  code: eqpo_me
+  official_cluster: Value
+  cluster_zh: Value
+  name_en: Gross equity payout to market equity
+  name_zh: Gross equity payout to market equity
+  official_formula: (Dividends+ShareRepurchases)×FX / ME
+  economic_interpretation: Gross equity payout to market equity
+  input_frequency: accounting+market
+  lookback: trailing filing period
+  minimum_observations: ''
+  required_inputs:
+  - dividends
+  - share repurchases
+  - company market equity
+  implementation_notes: Gross equity payout; despite neighboring comments, official helper excludes equity issuance.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: helper payout and scaling by ME'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 45
+  code: f_score
+  official_cluster: Profitability
+  cluster_zh: Profitability
+  name_en: Piotroski F-score
+  name_zh: Piotroski F-score
+  official_formula: 'sum of 9 indicators: 1[ROA>0]+1[CFOA>0]+1[ΔROA>0]+1[CFOA-ROA>0]+1[Δ(long-term debt/AT)<0]+1[Δ(CA/CL)>0]+1[equity
+    issuance=0]+1[Δ gross margin>0]+1[Δ asset turnover>0]'
+  economic_interpretation: Piotroski F-score
+  input_frequency: accounting→monthly
+  lookback: up to 2 years
+  minimum_observations: ''
+  required_inputs:
+  - net income
+  - operating cash flow
+  - total assets
+  - long-term debt
+  - current assets
+  - current liabilities
+  - equity issuance
+  - gross profit
+  - sales
+  implementation_notes: ROA and CFOA use lagged assets; asset-turnover change uses sales_t/AT_{t-12} versus sales_{t-12}/AT_{t-24};
+    only missing equity issuance may be treated as zero in official code.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/char_macros.sas: pitroski_f'
+  original_reference: Piotroski (2000)
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 46
+  code: fcf_me
+  official_cluster: Value
+  cluster_zh: Value
+  name_en: Free-cash-flow yield
+  name_zh: Free-cash-flow yield
+  official_formula: FreeCashFlow_t×FX/ME_t; FCF=OCF-CAPEX
+  economic_interpretation: Free-cash-flow yield
+  input_frequency: accounting+market
+  lookback: current PIT accounting and market cap
+  minimum_observations: ''
+  required_inputs:
+  - operating cash flow
+  - capital expenditure
+  - company market equity
+  implementation_notes: FCF excludes financing cash flows.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: helper FCF and scaling by ME'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 47
+  code: fnl_gr1a
+  official_cluster: Debt Issuance
+  cluster_zh: Debt Issuance
+  name_en: Financial-liability growth
+  name_zh: Financial-liability growth
+  official_formula: (FNL_t-FNL_{t-12m}) / AT_t
+  economic_interpretation: Financial-liability growth
+  input_frequency: accounting→monthly
+  lookback: 1 year
+  minimum_observations: ''
+  required_inputs:
+  - financial liabilities = Debt+PreferredStock
+  - total assets
+  implementation_notes: Generic JKP change-to-assets measure uses current total assets as denominator.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/char_macros.sas: chg_to_assets'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 48
+  code: gp_at
+  official_cluster: Quality
+  cluster_zh: Quality
+  name_en: Gross profitability to assets
+  name_zh: Gross profitability to assets
+  official_formula: GrossProfit_t / AT_t; GrossProfit=reported GP or Sales-COGS
+  economic_interpretation: Gross profitability to assets
+  input_frequency: accounting→monthly
+  lookback: current filing
+  minimum_observations: ''
+  required_inputs:
+  - sales
+  - cost of goods sold
+  - total assets
+  implementation_notes: ''
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: helper GP and profitability'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 49
+  code: gp_atl1
+  official_cluster: Quality
+  cluster_zh: Quality
+  name_en: Gross profitability to lagged assets
+  name_zh: Gross profitability to lagged assets
+  official_formula: GrossProfit_t / AT_{t-12m}
+  economic_interpretation: Gross profitability to lagged assets
+  input_frequency: accounting→monthly
+  lookback: 1 year lagged denominator
+  minimum_observations: ''
+  required_inputs:
+  - gross profit
+  - total assets
+  implementation_notes: Lagged assets must be positive.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: profit scaled by lagged'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 50
+  code: inv_gr1
+  official_cluster: Investment
+  cluster_zh: Investment
+  name_en: Inventory growth
+  name_zh: Inventory growth
+  official_formula: Inventory_t / Inventory_{t-12m} - 1
+  economic_interpretation: Inventory growth
+  input_frequency: accounting→monthly
+  lookback: 1 year
+  minimum_observations: ''
+  required_inputs:
+  - Inventory
+  implementation_notes: Lagged denominator must be positive.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/char_macros.sas: var_growth'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 51
+  code: inv_gr1a
+  official_cluster: Investment
+  cluster_zh: Investment
+  name_en: Inventory growth scaled by assets
+  name_zh: Inventory growth scaled by assets
+  official_formula: (Inventory_t-Inventory_{t-12m}) / AT_t
+  economic_interpretation: Inventory growth scaled by assets
+  input_frequency: accounting→monthly
+  lookback: 1 year
+  minimum_observations: ''
+  required_inputs:
+  - inventory
+  - total assets
+  implementation_notes: Generic JKP change-to-assets measure uses current total assets as denominator.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/char_macros.sas: chg_to_assets'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 52
+  code: iskew_capm_21d
+  official_cluster: Short-Term Reversal
+  cluster_zh: Short-Term Reversal
+  name_en: Idiosyncratic skewness, CAPM
+  name_zh: Idiosyncratic skewness, CAPM
+  official_formula: 'skewness(ε_d) from rolling 21-day regression using CAPM: MKT'
+  economic_interpretation: Idiosyncratic skewness, CAPM
+  input_frequency: daily→monthly
+  lookback: 21 trading days
+  minimum_observations: ''
+  required_inputs:
+  - daily stock excess return
+  - daily market excess return
+  implementation_notes: Skewness of daily regression residuals; official minimum 15 observations.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/market_chars.sas: roll_apply_daily factor regression'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 53
+  code: iskew_ff3_21d
+  official_cluster: Short-Term Reversal
+  cluster_zh: Short-Term Reversal
+  name_en: Idiosyncratic skewness, FF3
+  name_zh: Idiosyncratic skewness, FF3
+  official_formula: 'skewness(ε_d) from rolling 21-day regression using FF3: MKT, SMB, HML'
+  economic_interpretation: Idiosyncratic skewness, FF3
+  input_frequency: daily→monthly
+  lookback: 21 trading days
+  minimum_observations: ''
+  required_inputs:
+  - daily stock excess return
+  - daily market excess return
+  - daily local SMB
+  - daily local HML
+  implementation_notes: Skewness of daily regression residuals; official minimum 15 observations. Local A-share FF3 construction
+    required.
+  implementation_class: local_factor_model_adaptation
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/market_chars.sas: roll_apply_daily factor regression'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 54
+  code: iskew_hxz4_21d
+  official_cluster: Short-Term Reversal
+  cluster_zh: Short-Term Reversal
+  name_en: Idiosyncratic skewness, q-factor
+  name_zh: Idiosyncratic skewness, q-factor
+  official_formula: 'skewness(ε_d) from rolling 21-day regression using HXZ/q: MKT, SMB, ROE, INV'
+  economic_interpretation: Idiosyncratic skewness, q-factor
+  input_frequency: daily→monthly
+  lookback: 21 trading days
+  minimum_observations: ''
+  required_inputs:
+  - daily stock excess return
+  - daily market excess return
+  - daily local SMB_HXZ
+  - daily local ROE factor
+  - daily local investment factor
+  implementation_notes: Skewness of daily regression residuals; official minimum 15 observations. Local A-share HXZ/q construction
+    required.
+  implementation_class: local_factor_model_adaptation
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/market_chars.sas: roll_apply_daily factor regression'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 55
+  code: ival_me
+  official_cluster: Value
+  cluster_zh: Value
+  name_en: Intrinsic value to market equity
+  name_zh: Intrinsic value to market equity
+  official_formula: IntrinsicValue/ME, where payout=Div/NIX (fallback Div/(0.06AT) if NIX≤0), ROE=NIX/mean(BE_t,BE_{t-12}),
+    BE_1=[1+(1-payout)ROE]BE_t, IntrinsicValue=BE_t+[(ROE-0.12)/1.12]BE_t+[(ROE-0.12)/(1.12×0.12)]BE_1
+  economic_interpretation: Intrinsic value to market equity
+  input_frequency: accounting+market
+  lookback: 1 year
+  minimum_observations: ''
+  required_inputs:
+  - dividends
+  - net income
+  - total assets
+  - book equity
+  - market equity
+  implementation_notes: Nonpositive intrinsic value is missing. This record expands the helper formula so Codex must not invent
+    a generic residual-income model.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/char_macros.sas: intrinsic_value; ReplicationCrisis/GlobalFactors/accounting_chars.sas:
+    ival_me'
+  original_reference: Frankel and Lee (1998)
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 56
+  code: ivol_capm_21d
+  official_cluster: Low Risk
+  cluster_zh: Low Risk
+  name_en: Idiosyncratic volatility, CAPM 21 days
+  name_zh: Idiosyncratic volatility, CAPM 21 days
+  official_formula: 'residual_std from rolling 21-day regression using CAPM: MKT'
+  economic_interpretation: Idiosyncratic volatility, CAPM 21 days
+  input_frequency: daily→monthly
+  lookback: 21 trading days
+  minimum_observations: ''
+  required_inputs:
+  - daily stock excess return
+  - daily market excess return
+  implementation_notes: Residual volatility is sqrt(RMSE²×edf/(edf+1)); official minimum is 15 valid observations.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/market_chars.sas: roll_apply_daily factor regression'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 57
+  code: ivol_capm_252d
+  official_cluster: Low Risk
+  cluster_zh: Low Risk
+  name_en: Idiosyncratic volatility, CAPM 252 days
+  name_zh: Idiosyncratic volatility, CAPM 252 days
+  official_formula: 'residual_std from rolling 252-day regression using CAPM: MKT'
+  economic_interpretation: Idiosyncratic volatility, CAPM 252 days
+  input_frequency: daily→monthly
+  lookback: 252 trading days
+  minimum_observations: ''
+  required_inputs:
+  - daily stock excess return
+  - daily market excess return
+  implementation_notes: Residual volatility is sqrt(RMSE²×edf/(edf+1)); official minimum is 120 valid observations.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/market_chars.sas: roll_apply_daily factor regression'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 58
+  code: ivol_ff3_21d
+  official_cluster: Low Risk
+  cluster_zh: Low Risk
+  name_en: Idiosyncratic volatility, FF3 21 days
+  name_zh: Idiosyncratic volatility, FF3 21 days
+  official_formula: 'residual_std from rolling 21-day regression using FF3: MKT, SMB, HML'
+  economic_interpretation: Idiosyncratic volatility, FF3 21 days
+  input_frequency: daily→monthly
+  lookback: 21 trading days
+  minimum_observations: ''
+  required_inputs:
+  - daily stock excess return
+  - daily market excess return
+  - daily local SMB
+  - daily local HML
+  implementation_notes: Residual volatility is sqrt(RMSE²×edf/(edf+1)); official minimum is 15 valid observations. A-share
+    FF3 must be built locally and PIT.
+  implementation_class: local_factor_model_adaptation
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/market_chars.sas: roll_apply_daily factor regression'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 59
+  code: ivol_hxz4_21d
+  official_cluster: Low Risk
+  cluster_zh: Low Risk
+  name_en: Idiosyncratic volatility, q-factor 21 days
+  name_zh: Idiosyncratic volatility, q-factor 21 days
+  official_formula: 'residual_std from rolling 21-day regression using HXZ/q: MKT, SMB, ROE, INV'
+  economic_interpretation: Idiosyncratic volatility, q-factor 21 days
+  input_frequency: daily→monthly
+  lookback: 21 trading days
+  minimum_observations: ''
+  required_inputs:
+  - daily stock excess return
+  - daily market excess return
+  - daily local SMB_HXZ
+  - daily local ROE factor
+  - daily local investment factor
+  implementation_notes: Residual volatility is sqrt(RMSE²×edf/(edf+1)); official minimum is 15 valid observations. A-share
+    HXZ/q factors must be built locally and PIT.
+  implementation_class: local_factor_model_adaptation
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/market_chars.sas: roll_apply_daily factor regression'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 60
+  code: kz_index
+  official_cluster: Seasonality
+  cluster_zh: Seasonality
+  name_en: Kaplan-Zingales financial-constraint index
+  name_zh: Kaplan-Zingales financial-constraint index
+  official_formula: -1.002[(NI+Dep)/PP&E_{t-12}]+0.283[(AT+ME_fiscal-BE)/AT]+3.139[Debt/(Debt+SEQ)]-39.368[Dividends/PP&E_{t-12}]-1.315[Cash/PP&E_{t-12}]
+  economic_interpretation: Kaplan-Zingales financial-constraint index
+  input_frequency: accounting+market
+  lookback: 1 year
+  minimum_observations: ''
+  required_inputs:
+  - net income
+  - depreciation
+  - net PP&E
+  - total assets
+  - fiscal-end market equity
+  - book equity
+  - debt
+  - shareholders equity
+  - dividends
+  - cash
+  implementation_notes: Exact JKP coefficient implementation; lagged PP&E must be positive.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/char_macros.sas: kz_index'
+  original_reference: Kaplan and Zingales (1997); Lamont, Polk and Saá-Requejo (2001)
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 61
+  code: lnoa_gr1a
+  official_cluster: Investment
+  cluster_zh: Investment
+  name_en: Long-term net operating asset growth
+  name_zh: Long-term net operating asset growth
+  official_formula: (LNOA_t-LNOA_{t-12m}) / (AT_t+AT_{t-12m}), where LNOA=PP&E_net+intangibles+other_assets-other_liabilities+depreciation
+  economic_interpretation: Long-term net operating asset growth
+  input_frequency: accounting→monthly
+  lookback: 1 year
+  minimum_observations: ''
+  required_inputs:
+  - net PP&E
+  - intangibles
+  - other assets
+  - other liabilities
+  - depreciation
+  - total assets
+  implementation_notes: Official denominator is the sum, not half the sum, of current and lagged assets.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: change scaled by average assets'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 62
+  code: lti_gr1a
+  official_cluster: Seasonality
+  cluster_zh: Seasonality
+  name_en: Long-term investment growth
+  name_zh: Long-term investment growth
+  official_formula: (LTI_t-LTI_{t-12m}) / AT_t
+  economic_interpretation: Long-term investment growth
+  input_frequency: accounting→monthly
+  lookback: 1 year
+  minimum_observations: ''
+  required_inputs:
+  - long-term investments
+  - total assets
+  implementation_notes: Generic JKP change-to-assets measure uses current total assets as denominator.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/char_macros.sas: chg_to_assets'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 63
+  code: market_equity
+  official_cluster: Size
+  cluster_zh: Size
+  name_en: Market capitalization
+  name_zh: Market capitalization
+  official_formula: ME_t = price_t × shares_outstanding_t
+  economic_interpretation: Market capitalization
+  input_frequency: monthly
+  lookback: current month
+  minimum_observations: ''
+  required_inputs:
+  - month-end price
+  - shares outstanding
+  implementation_notes: Official JKP uses company-level market equity for valuation ratios; the stock file also contains security-level
+    ME. For the A-share strategy use PIT company market capitalization as factor input, while universe filtering separately
+    uses free-float market capitalization.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/market_chars.sas: monthly market_equity'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 64
+  code: mispricing_perf
+  official_cluster: Quality
+  cluster_zh: Quality
+  name_en: Performance-related mispricing composite
+  name_zh: Performance-related mispricing composite
+  official_formula: 'mean of favorable cross-sectional fractional ranks: low o_score, high ret_12_1, high gp_at, high niq_at'
+  economic_interpretation: Performance-related mispricing composite
+  input_frequency: cross-sectional monthly
+  lookback: current month components
+  minimum_observations: ''
+  required_inputs:
+  - o_score
+  - ret_12_1
+  - gp_at
+  - niq_at
+  implementation_notes: For this strategy rank over eligible nonfinancial A-shares; preserve component directions and record
+    missing-component rule.
+  implementation_class: strategy_universe_adaptation
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/char_macros.sas: mispricing_factors'
+  original_reference: Stambaugh and Yuan (2017)
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 65
+  code: ncoa_gr1a
+  official_cluster: Investment
+  cluster_zh: Investment
+  name_en: Noncurrent operating asset growth
+  name_zh: Noncurrent operating asset growth
+  official_formula: (NCOA_t-NCOA_{t-12m}) / AT_t
+  economic_interpretation: Noncurrent operating asset growth
+  input_frequency: accounting→monthly
+  lookback: 1 year
+  minimum_observations: ''
+  required_inputs:
+  - noncurrent operating assets = AT-CA-long-term investments
+  - total assets
+  implementation_notes: Generic JKP change-to-assets measure uses current total assets as denominator.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/char_macros.sas: chg_to_assets'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 66
+  code: ncol_gr1a
+  official_cluster: Debt Issuance
+  cluster_zh: Debt Issuance
+  name_en: Noncurrent operating liability growth
+  name_zh: Noncurrent operating liability growth
+  official_formula: (NCOL_t-NCOL_{t-12m}) / AT_t
+  economic_interpretation: Noncurrent operating liability growth
+  input_frequency: accounting→monthly
+  lookback: 1 year
+  minimum_observations: ''
+  required_inputs:
+  - noncurrent operating liabilities = LT-CL-long-term debt
+  - total assets
+  implementation_notes: Generic JKP change-to-assets measure uses current total assets as denominator.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/char_macros.sas: chg_to_assets'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 67
+  code: netdebt_me
+  official_cluster: Low Leverage
+  cluster_zh: Low Leverage
+  name_en: Net debt to market equity
+  name_zh: Net debt to market equity
+  official_formula: (Debt_t-Cash_t) × FX_t / ME_t
+  economic_interpretation: Net debt to market equity
+  input_frequency: accounting+market
+  lookback: current PIT accounting and month-end market cap
+  minimum_observations: ''
+  required_inputs:
+  - total debt
+  - cash
+  - company market equity
+  implementation_notes: Net debt may be negative.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: scaling by market equity'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 68
+  code: netis_at
+  official_cluster: Value
+  cluster_zh: Value
+  name_en: Net issuance to assets
+  name_zh: Net issuance to assets
+  official_formula: (NetEquityIssuance_t+NetDebtIssuance_t) / AT_t
+  economic_interpretation: Net issuance to assets
+  input_frequency: accounting→monthly
+  lookback: trailing filing period
+  minimum_observations: ''
+  required_inputs:
+  - net equity issuance
+  - net debt issuance
+  - total assets
+  implementation_notes: Both equity and debt issuance helpers are required under JKP logic.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: issuance variables'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 69
+  code: nfna_gr1a
+  official_cluster: Debt Issuance
+  cluster_zh: Debt Issuance
+  name_en: Net financial asset growth
+  name_zh: Net financial asset growth
+  official_formula: (NFNA_t-NFNA_{t-12m}) / AT_t
+  economic_interpretation: Net financial asset growth
+  input_frequency: accounting→monthly
+  lookback: 1 year
+  minimum_observations: ''
+  required_inputs:
+  - net financial assets = financial assets-financial liabilities
+  - total assets
+  implementation_notes: Generic JKP change-to-assets measure uses current total assets as denominator.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/char_macros.sas: chg_to_assets'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 70
+  code: ni_ar1
+  official_cluster: Debt Issuance
+  cluster_zh: Debt Issuance
+  name_en: Earnings autocorrelation
+  name_zh: Earnings autocorrelation
+  official_formula: AR(1) slope β from rolling 5-year annual regression (NI/AT)_τ = α + β(NI/AT)_{τ-1}+ε_τ
+  economic_interpretation: Earnings autocorrelation
+  input_frequency: accounting→monthly
+  lookback: 5 annual observations
+  minimum_observations: ''
+  required_inputs:
+  - net income
+  - total assets
+  implementation_notes: Minimum 5 annual pairs; `ni_ar1` is the lagged-profitability coefficient, not simple sample autocorrelation.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/char_macros.sas: earnings_persistence'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 71
+  code: ni_be
+  official_cluster: Profitability
+  cluster_zh: Profitability
+  name_en: Net income to book equity
+  name_zh: Net income to book equity
+  official_formula: NetIncomeBeforeExtraordinaryItems_t / BE_t
+  economic_interpretation: Net income to book equity
+  input_frequency: accounting→monthly
+  lookback: current filing
+  minimum_observations: ''
+  required_inputs:
+  - net income
+  - book equity
+  implementation_notes: JKP NI helper prioritizes income before extraordinary items and reconstructs where necessary.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: helper NI and ROE ratios'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 72
+  code: ni_inc8q
+  official_cluster: Quality
+  cluster_zh: Quality
+  name_en: Number of earnings increases over 8 quarters
+  name_zh: Number of earnings increases over 8 quarters
+  official_formula: number of consecutive quarterly observations, starting at the most recent and capped at 8, for which NI_q
+    > NI_{q-4}; stop counting at the first non-increase
+  economic_interpretation: Number of earnings increases over 8 quarters
+  input_frequency: quarterly accounting→monthly
+  lookback: up to 11 quarters of history
+  minimum_observations: ''
+  required_inputs:
+  - single-quarter net income
+  implementation_notes: All eight year-over-year increase indicators must be observed; official code requires count≥33 monthly-expanded
+    observations.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: ni_inc8q'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 73
+  code: ni_ivol
+  official_cluster: Low Leverage
+  cluster_zh: Low Leverage
+  name_en: Earnings innovation volatility
+  name_zh: Earnings innovation volatility
+  official_formula: sqrt(RMSE²×edf/(edf+1)) from the same rolling 5-year annual AR(1) regression of NI/AT
+  economic_interpretation: Earnings innovation volatility
+  input_frequency: accounting→monthly
+  lookback: 5 annual observations
+  minimum_observations: ''
+  required_inputs:
+  - net income
+  - total assets
+  implementation_notes: 'Official JKP/SAS definition: estimate a rolling 5-year annual AR(1) regression of NI/AT on its one-year
+    lag using at least 5 annual observations; ni_ivol is the finite-sample-adjusted residual standard deviation sqrt(RMSE^2*edf/(edf+1)).
+    It is not NI divided by stock idiosyncratic volatility.'
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/char_macros.sas: earnings_persistence'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 74
+  code: ni_me
+  official_cluster: Value
+  cluster_zh: Value
+  name_en: Earnings yield
+  name_zh: Earnings yield
+  official_formula: NetIncomeBeforeExtraordinaryItems_t×FX/ME_t
+  economic_interpretation: Earnings yield
+  input_frequency: accounting+market
+  lookback: current PIT accounting and market cap
+  minimum_observations: ''
+  required_inputs:
+  - net income
+  - company market equity
+  implementation_notes: ''
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: scaling by ME'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 75
+  code: niq_at
+  official_cluster: Quality
+  cluster_zh: Quality
+  name_en: Quarterly net income to assets
+  name_zh: Quarterly net income to assets
+  official_formula: SingleQuarterNetIncome_t / AT_{t-3m}
+  economic_interpretation: Quarterly net income to assets
+  input_frequency: quarterly accounting→monthly
+  lookback: 1 quarter lagged denominator
+  minimum_observations: ''
+  required_inputs:
+  - single-quarter net income
+  - total assets
+  implementation_notes: Lagged-quarter assets must be nonnegative.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: quarterly profitability'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 76
+  code: niq_at_chg1
+  official_cluster: Profit Growth
+  cluster_zh: Profit Growth
+  name_en: Change in quarterly net income to assets
+  name_zh: Change in quarterly net income to assets
+  official_formula: niq_at_t - niq_at_{t-12m}
+  economic_interpretation: Change in quarterly net income to assets
+  input_frequency: accounting→monthly
+  lookback: 1 year
+  minimum_observations: ''
+  required_inputs:
+  - niq_at
+  implementation_notes: Difference, not percentage growth.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: quarterly/OCF changes'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 77
+  code: niq_be
+  official_cluster: Profitability
+  cluster_zh: Profitability
+  name_en: Quarterly net income to book equity
+  name_zh: Quarterly net income to book equity
+  official_formula: SingleQuarterNetIncome_t / BE_{t-3m}
+  economic_interpretation: Quarterly net income to book equity
+  input_frequency: quarterly accounting→monthly
+  lookback: 1 quarter lagged denominator
+  minimum_observations: ''
+  required_inputs:
+  - single-quarter net income
+  - book equity
+  implementation_notes: Lagged-quarter book equity must be nonnegative.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: quarterly profitability'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 78
+  code: niq_be_chg1
+  official_cluster: Profit Growth
+  cluster_zh: Profit Growth
+  name_en: Change in quarterly ROE-like profitability
+  name_zh: Change in quarterly ROE-like profitability
+  official_formula: niq_be_t - niq_be_{t-12m}
+  economic_interpretation: Change in quarterly ROE-like profitability
+  input_frequency: accounting→monthly
+  lookback: 1 year
+  minimum_observations: ''
+  required_inputs:
+  - niq_be
+  implementation_notes: Difference, not percentage growth.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: quarterly/OCF changes'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 79
+  code: niq_su
+  official_cluster: Profit Growth
+  cluster_zh: Profit Growth
+  name_en: Quarterly earnings surprise
+  name_zh: Quarterly earnings surprise
+  official_formula: '[NI_q,t - (NI_q,t-4 + mean_{prior 8 quarters}(Δ_4 NI_q) lagged one quarter)] / [std_{prior 8 quarters}(Δ_4
+    NI_q) lagged one quarter]'
+  economic_interpretation: Quarterly earnings surprise
+  input_frequency: quarterly accounting→monthly
+  lookback: 8 quarters plus one-year seasonal lag
+  minimum_observations: ''
+  required_inputs:
+  - single-quarter net income
+  implementation_notes: Requires at least 6 valid historical year-over-year changes; all moments are lagged one quarter.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/char_macros.sas: standardized_unexpected'
+  original_reference: Jegadeesh and Livnat (2006)
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 80
+  code: nncoa_gr1a
+  official_cluster: Investment
+  cluster_zh: Investment
+  name_en: Net noncurrent operating asset growth
+  name_zh: Net noncurrent operating asset growth
+  official_formula: (NNCOA_t-NNCOA_{t-12m}) / AT_t
+  economic_interpretation: Net noncurrent operating asset growth
+  input_frequency: accounting→monthly
+  lookback: 1 year
+  minimum_observations: ''
+  required_inputs:
+  - net noncurrent operating assets = NCOA-NCOL
+  - total assets
+  implementation_notes: Generic JKP change-to-assets measure uses current total assets as denominator.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/char_macros.sas: chg_to_assets'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 81
+  code: noa_at
+  official_cluster: Debt Issuance
+  cluster_zh: Debt Issuance
+  name_en: Net operating assets to total assets
+  name_zh: Net operating assets to total assets
+  official_formula: NOA_t / AT_{t-12m}
+  economic_interpretation: Net operating assets to total assets
+  input_frequency: accounting→monthly
+  lookback: 1 year denominator lag
+  minimum_observations: ''
+  required_inputs:
+  - net operating assets
+  - total assets
+  implementation_notes: Lagged total assets must be positive.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: accruals'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 82
+  code: noa_gr1a
+  official_cluster: Investment
+  cluster_zh: Investment
+  name_en: Net operating asset growth
+  name_zh: Net operating asset growth
+  official_formula: (NOA_t-NOA_{t-12m}) / AT_t
+  economic_interpretation: Net operating asset growth
+  input_frequency: accounting→monthly
+  lookback: 1 year
+  minimum_observations: ''
+  required_inputs:
+  - net operating assets = operating assets-operating liabilities
+  - total assets
+  implementation_notes: Generic JKP change-to-assets measure uses current total assets as denominator.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/char_macros.sas: chg_to_assets'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 83
+  code: o_score
+  official_cluster: Profitability
+  cluster_zh: Profitability
+  name_en: Ohlson O-score distress measure
+  name_zh: Ohlson O-score distress measure
+  official_formula: -1.32-0.407ln(AT)+6.03(Debt/AT)-1.43[(CA-CL)/AT]+0.076(CL/CA)-1.72·1[LT>AT]-2.37(NIX/AT)-1.83[(PretaxIncome+Depreciation)/LT]+0.285·1[NIX_t<0
+    and NIX_{t-12}<0]-0.52[(NIX_t-NIX_{t-12})/(|NIX_t|+|NIX_{t-12}|)]
+  economic_interpretation: Ohlson O-score distress measure
+  input_frequency: accounting→monthly
+  lookback: 1 year
+  minimum_observations: ''
+  required_inputs:
+  - total assets
+  - debt
+  - current assets
+  - current liabilities
+  - total liabilities
+  - net income
+  - pretax income
+  - depreciation
+  implementation_notes: Higher score indicates greater distress. This is the exact coefficient implementation in JKP code,
+    which uses total debt in the leverage term.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/char_macros.sas: ohlson_o'
+  original_reference: Ohlson (1980)
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 84
+  code: oaccruals_at
+  official_cluster: Accruals
+  cluster_zh: Accruals
+  name_en: Operating accruals to assets
+  name_zh: Operating accruals to assets
+  official_formula: OperatingAccruals_t / AT_t; OperatingAccruals=coalesce(NI-OCF, ΔCOWC+ΔNNCOA)
+  economic_interpretation: Operating accruals to assets
+  input_frequency: accounting→monthly
+  lookback: 1 year
+  minimum_observations: ''
+  required_inputs:
+  - net income
+  - operating cash flow
+  - current operating working capital
+  - net noncurrent operating assets
+  - total assets
+  implementation_notes: Reported cash-flow approach preferred; balance-sheet fallback requires one-year history.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: helper accruals and accrual ratios'
+  original_reference: Sloan (1996)
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 85
+  code: oaccruals_ni
+  official_cluster: Accruals
+  cluster_zh: Accruals
+  name_en: Operating accruals to net income
+  name_zh: Operating accruals to net income
+  official_formula: OperatingAccruals_t / |NIX_t|
+  economic_interpretation: Operating accruals to net income
+  input_frequency: accounting→monthly
+  lookback: 1 year
+  minimum_observations: ''
+  required_inputs:
+  - operating accruals
+  - net income including extraordinary items
+  implementation_notes: Absolute income denominator.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: accrual ratios'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 86
+  code: ocf_at
+  official_cluster: Profitability
+  cluster_zh: Profitability
+  name_en: Operating cash flow to assets
+  name_zh: Operating cash flow to assets
+  official_formula: OperatingCashFlow_t / AT_t
+  economic_interpretation: Operating cash flow to assets
+  input_frequency: accounting→monthly
+  lookback: current filing
+  minimum_observations: ''
+  required_inputs:
+  - operating cash flow
+  - total assets
+  implementation_notes: OCF uses reported operating cash flow when available, otherwise JKP helper reconstruction.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: helper OCF and ocf_at'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 87
+  code: ocf_at_chg1
+  official_cluster: Profit Growth
+  cluster_zh: Profit Growth
+  name_en: Change in operating cash flow to assets
+  name_zh: Change in operating cash flow to assets
+  official_formula: ocf_at_t - ocf_at_{t-12m}
+  economic_interpretation: Change in operating cash flow to assets
+  input_frequency: accounting→monthly
+  lookback: 1 year
+  minimum_observations: ''
+  required_inputs:
+  - ocf_at
+  implementation_notes: Difference, not percentage growth.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: quarterly/OCF changes'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 88
+  code: ocf_me
+  official_cluster: Value
+  cluster_zh: Value
+  name_en: Operating-cash-flow yield
+  name_zh: Operating-cash-flow yield
+  official_formula: OperatingCashFlow_t×FX/ME_t
+  economic_interpretation: Operating-cash-flow yield
+  input_frequency: accounting+market
+  lookback: current PIT accounting and market cap
+  minimum_observations: ''
+  required_inputs:
+  - operating cash flow
+  - company market equity
+  implementation_notes: ''
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: scaling by ME'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 89
+  code: ocfq_saleq_std
+  official_cluster: Low Risk
+  cluster_zh: Low Risk
+  name_en: Variability of quarterly OCF-to-sales
+  name_zh: Variability of quarterly OCF-to-sales
+  official_formula: std over last 16 quarters(quarterly OCF / quarterly Sales)
+  economic_interpretation: Variability of quarterly OCF-to-sales
+  input_frequency: quarterly accounting→monthly
+  lookback: 16 quarters
+  minimum_observations: ''
+  required_inputs:
+  - single-quarter operating cash flow
+  - single-quarter sales
+  implementation_notes: Requires at least 8 valid quarters; quarterly sales must be positive.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: volq'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 90
+  code: op_at
+  official_cluster: Quality
+  cluster_zh: Quality
+  name_en: Operating profitability to assets
+  name_zh: Operating profitability to assets
+  official_formula: OperatingProfit_t / AT_t; OperatingProfit=EBITDA+R&D
+  economic_interpretation: Operating profitability to assets
+  input_frequency: accounting→monthly
+  lookback: current filing
+  minimum_observations: ''
+  required_inputs:
+  - EBITDA
+  - R&D
+  - total assets
+  implementation_notes: This is Ball et al.-style operating profitability helper, not EBIT/AT.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: helper OP and op_at'
+  original_reference: Ball et al. (2015)
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 91
+  code: op_atl1
+  official_cluster: Quality
+  cluster_zh: Quality
+  name_en: Operating profitability to lagged assets
+  name_zh: Operating profitability to lagged assets
+  official_formula: OperatingProfit_t / AT_{t-12m}
+  economic_interpretation: Operating profitability to lagged assets
+  input_frequency: accounting→monthly
+  lookback: 1 year lagged denominator
+  minimum_observations: ''
+  required_inputs:
+  - operating profit
+  - total assets
+  implementation_notes: Lagged assets must be positive.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: profit scaled by lagged'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 92
+  code: ope_be
+  official_cluster: Profitability
+  cluster_zh: Profitability
+  name_en: Operating profitability to book equity
+  name_zh: Operating profitability to book equity
+  official_formula: OperatingProfitToEquity_t / BE_t; OPE=EBITDA-InterestExpense
+  economic_interpretation: Operating profitability to book equity
+  input_frequency: accounting→monthly
+  lookback: current filing
+  minimum_observations: ''
+  required_inputs:
+  - EBITDA
+  - interest expense
+  - book equity
+  implementation_notes: Book equity must be positive under helper screen.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: helper OPE and ROE ratios'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 93
+  code: ope_bel1
+  official_cluster: Profitability
+  cluster_zh: Profitability
+  name_en: Operating profitability to lagged book equity
+  name_zh: Operating profitability to lagged book equity
+  official_formula: OPE_t / BE_{t-12m}
+  economic_interpretation: Operating profitability to lagged book equity
+  input_frequency: accounting→monthly
+  lookback: 1 year lagged denominator
+  minimum_observations: ''
+  required_inputs:
+  - operating profit to equity
+  - book equity
+  implementation_notes: Lagged book equity must be positive.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: profit scaled by lagged'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 94
+  code: opex_at
+  official_cluster: Quality
+  cluster_zh: Quality
+  name_en: Operating expenses to assets
+  name_zh: Operating expenses to assets
+  official_formula: OperatingExpenses_t / AT_t; OperatingExpenses=reported XOPR or COGS+SG&A
+  economic_interpretation: Operating expenses to assets
+  input_frequency: accounting→monthly
+  lookback: current filing
+  minimum_observations: ''
+  required_inputs:
+  - COGS
+  - SG&A
+  - operating expenses
+  - total assets
+  implementation_notes: ''
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: helper OPEX and soundness ratios'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 95
+  code: pi_nix
+  official_cluster: Seasonality
+  cluster_zh: Seasonality
+  name_en: Pretax income relative to net income
+  name_zh: Pretax income relative to net income
+  official_formula: PretaxIncome_t / NetIncomeIncludingExtraordinaryItems_t
+  economic_interpretation: Pretax income relative to net income
+  input_frequency: accounting→monthly
+  lookback: current filing
+  minimum_observations: ''
+  required_inputs:
+  - pretax income
+  - net income including extraordinary items
+  implementation_notes: Official factor is missing unless both numerator and denominator are positive.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: pi_nix'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 96
+  code: prc
+  official_cluster: Size
+  cluster_zh: Size
+  name_en: Share price
+  name_zh: Share price
+  official_formula: month-end share price_t
+  economic_interpretation: Share price
+  input_frequency: monthly
+  lookback: current month
+  minimum_observations: ''
+  required_inputs:
+  - month-end unadjusted share price
+  implementation_notes: Official global data express price in the standardized return currency. For a single-country A-share
+    implementation use positive local CNY close; do not substitute adjusted price for the level factor.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/main.sas: final stock fields'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 97
+  code: prc_highprc_252d
+  official_cluster: Momentum
+  cluster_zh: Momentum
+  name_en: Proximity to 52-week high
+  name_zh: Proximity to 52-week high
+  official_formula: adjusted_price_t / max_{d∈last 252 trading days}(adjusted_price_d)
+  economic_interpretation: Proximity to 52-week high
+  input_frequency: daily→monthly
+  lookback: 252 trading days
+  minimum_observations: ''
+  required_inputs:
+  - split-adjusted daily price
+  implementation_notes: Official minimum 120 observations and uses the last price in the window.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/market_chars.sas: roll_apply_daily prc_to_high'
+  original_reference: George and Hwang (2004)
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 98
+  code: qmj_growth
+  official_cluster: Quality
+  cluster_zh: Quality
+  name_en: QMJ growth component
+  name_zh: QMJ growth component
+  official_formula: cross-sectional z-score of mean[z(Δ5y(gp_at)), z(Δ5y(ni_be)), z(Δ5y(ni_at)), z(Δ5y(ocf_at)), z(Δ5y(gp_sale))]
+  economic_interpretation: QMJ growth component
+  input_frequency: cross-sectional monthly
+  lookback: 5 years
+  minimum_observations: ''
+  required_inputs:
+  - gross profit
+  - net income
+  - operating cash flow
+  - assets
+  - book equity
+  - sales
+  implementation_notes: The JKP growth primitives are five-year differences in ratios, not compound growth rates; each is
+    favorable-direction standardized before averaging and restandardizing.
+  implementation_class: strategy_universe_adaptation
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/char_macros.sas: quality_minus_junk'
+  original_reference: Asness, Frazzini and Pedersen (2019)
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 99
+  code: qmj_prof
+  official_cluster: Quality
+  cluster_zh: Quality
+  name_en: QMJ profitability component
+  name_zh: QMJ profitability component
+  official_formula: cross-sectional z-score of mean[z(gp_at), z(ni_be), z(ni_at), z(ocf_at), z(gp_sale), z(-oaccruals_at)]
+  economic_interpretation: QMJ profitability component
+  input_frequency: cross-sectional monthly
+  lookback: current components
+  minimum_observations: ''
+  required_inputs:
+  - gp_at
+  - ni_be
+  - ni_at
+  - ocf_at
+  - gp_sale
+  - oaccruals_at
+  implementation_notes: Each primitive is first converted to a favorable-direction cross-sectional standardized rank; the
+    component mean is itself standardized across stocks. Several helper primitives are not among the final 153 but must be
+    computed.
+  implementation_class: strategy_universe_adaptation
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/char_macros.sas: quality_minus_junk'
+  original_reference: Asness, Frazzini and Pedersen (2019)
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 100
+  code: rd_me
+  official_cluster: Size
+  cluster_zh: Size
+  name_en: R&D to market equity
+  name_zh: R&D to market equity
+  official_formula: R&D_t×FX/ME_t
+  economic_interpretation: R&D to market equity
+  input_frequency: accounting+market
+  lookback: current PIT accounting and market cap
+  minimum_observations: ''
+  required_inputs:
+  - R&D expense
+  - company market equity
+  implementation_notes: Do not silently zero missing R&D.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: scaling by ME'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 101
+  code: rd_sale
+  official_cluster: Low Leverage
+  cluster_zh: Low Leverage
+  name_en: R&D intensity to sales
+  name_zh: R&D intensity to sales
+  official_formula: R&D_t / Sales_t
+  economic_interpretation: R&D intensity to sales
+  input_frequency: accounting→monthly
+  lookback: current filing
+  minimum_observations: ''
+  required_inputs:
+  - R&D expense
+  - sales
+  implementation_notes: Do not automatically set missing R&D to zero unless the A-share data documentation supports that interpretation.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: miscellaneous ratios'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 102
+  code: rd5_at
+  official_cluster: Low Leverage
+  cluster_zh: Low Leverage
+  name_en: Five-year R&D capital to assets
+  name_zh: Five-year R&D capital to assets
+  official_formula: '[R&D_t+0.8R&D_{t-12}+0.6R&D_{t-24}+0.4R&D_{t-36}+0.2R&D_{t-48}] / AT_t'
+  economic_interpretation: Five-year R&D capital to assets
+  input_frequency: accounting→monthly
+  lookback: 5 fiscal years
+  minimum_observations: ''
+  required_inputs:
+  - R&D expense
+  - total assets
+  implementation_notes: Requires 48 months of accounting history; this is a five-year straight-line amortized R&D capital
+    stock.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: rd5_at'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 103
+  code: resff3_12_1
+  official_cluster: Momentum
+  cluster_zh: Momentum
+  name_en: FF3 residual momentum, 12-1
+  name_zh: FF3 residual momentum, 12-1
+  official_formula: mean(ε_{t-12:t-1}) / std(ε_{t-12:t-1}), where ε comes from a rolling 36-month regression r_i-r_f=α+β_M
+    MKT+β_S SMB+β_H HML+ε
+  economic_interpretation: FF3 residual momentum, 12-1
+  input_frequency: monthly
+  lookback: 36 monthly regression; residual signal 12-to-1
+  minimum_observations: ''
+  required_inputs:
+  - monthly stock excess return
+  - local MKT
+  - local SMB
+  - local HML
+  implementation_notes: Official regression requires at least 24 valid months. JKP computes the residual mean-to-volatility
+    ratio, not cumulative residual return. For A-shares, construct PIT local FF3 factors with a frozen methodology.
+  implementation_class: local_factor_model_adaptation
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/market_chars.sas: residual_momentum'
+  original_reference: Blitz, Huij and Martens (2011)
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 104
+  code: resff3_6_1
+  official_cluster: Momentum
+  cluster_zh: Momentum
+  name_en: FF3 residual momentum, 6-1
+  name_zh: FF3 residual momentum, 6-1
+  official_formula: mean(ε_{t-6:t-1}) / std(ε_{t-6:t-1}), using the same rolling 36-month FF3 regression
+  economic_interpretation: FF3 residual momentum, 6-1
+  input_frequency: monthly
+  lookback: 36 monthly regression; residual signal 6-to-1
+  minimum_observations: ''
+  required_inputs:
+  - monthly stock excess return
+  - local MKT
+  - local SMB
+  - local HML
+  implementation_notes: Official regression requires at least 24 valid months; local A-share FF3 construction must be frozen
+    and PIT.
+  implementation_class: local_factor_model_adaptation
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/market_chars.sas: residual_momentum'
+  original_reference: Blitz, Huij and Martens (2011)
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 105
+  code: ret_1_0
+  official_cluster: Short-Term Reversal
+  cluster_zh: Short-Term Reversal
+  name_en: Prior one-month return
+  name_zh: Prior one-month return
+  official_formula: RI_{t-0}/RI_{t-1} - 1, where RI is the split/dividend-adjusted cumulative return index
+  economic_interpretation: Prior one-month return
+  input_frequency: monthly
+  lookback: 1 months
+  minimum_observations: ''
+  required_inputs:
+  - monthly total returns
+  implementation_notes: Require contiguous monthly returns and a nonmissing return at the most recent included lag.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/market_chars.sas: market_chars_monthly momentum/reversal'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 106
+  code: ret_12_1
+  official_cluster: Momentum
+  cluster_zh: Momentum
+  name_en: Momentum, 12-1 months
+  name_zh: Momentum, 12-1 months
+  official_formula: RI_{t-1}/RI_{t-12} - 1, where RI is the split/dividend-adjusted cumulative return index
+  economic_interpretation: Momentum, 12-1 months
+  input_frequency: monthly
+  lookback: 12 months
+  minimum_observations: ''
+  required_inputs:
+  - monthly total returns
+  implementation_notes: Require contiguous monthly returns and a nonmissing return at the most recent included lag.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/market_chars.sas: market_chars_monthly momentum/reversal'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 107
+  code: ret_12_7
+  official_cluster: Profit Growth
+  cluster_zh: Profit Growth
+  name_en: Return over months 12 to 7
+  name_zh: Return over months 12 to 7
+  official_formula: RI_{t-7}/RI_{t-12} - 1, where RI is the split/dividend-adjusted cumulative return index
+  economic_interpretation: Return over months 12 to 7
+  input_frequency: monthly
+  lookback: 12 months
+  minimum_observations: ''
+  required_inputs:
+  - monthly total returns
+  implementation_notes: Require contiguous monthly returns and a nonmissing return at the most recent included lag.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/market_chars.sas: market_chars_monthly momentum/reversal'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 108
+  code: ret_3_1
+  official_cluster: Momentum
+  cluster_zh: Momentum
+  name_en: Momentum, 3-1 months
+  name_zh: Momentum, 3-1 months
+  official_formula: RI_{t-1}/RI_{t-3} - 1, where RI is the split/dividend-adjusted cumulative return index
+  economic_interpretation: Momentum, 3-1 months
+  input_frequency: monthly
+  lookback: 3 months
+  minimum_observations: ''
+  required_inputs:
+  - monthly total returns
+  implementation_notes: Require contiguous monthly returns and a nonmissing return at the most recent included lag.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/market_chars.sas: market_chars_monthly momentum/reversal'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 109
+  code: ret_6_1
+  official_cluster: Momentum
+  cluster_zh: Momentum
+  name_en: Momentum, 6-1 months
+  name_zh: Momentum, 6-1 months
+  official_formula: RI_{t-1}/RI_{t-6} - 1, where RI is the split/dividend-adjusted cumulative return index
+  economic_interpretation: Momentum, 6-1 months
+  input_frequency: monthly
+  lookback: 6 months
+  minimum_observations: ''
+  required_inputs:
+  - monthly total returns
+  implementation_notes: Require contiguous monthly returns and a nonmissing return at the most recent included lag.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/market_chars.sas: market_chars_monthly momentum/reversal'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 110
+  code: ret_9_1
+  official_cluster: Momentum
+  cluster_zh: Momentum
+  name_en: Momentum, 9-1 months
+  name_zh: Momentum, 9-1 months
+  official_formula: RI_{t-1}/RI_{t-9} - 1, where RI is the split/dividend-adjusted cumulative return index
+  economic_interpretation: Momentum, 9-1 months
+  input_frequency: monthly
+  lookback: 9 months
+  minimum_observations: ''
+  required_inputs:
+  - monthly total returns
+  implementation_notes: Require contiguous monthly returns and a nonmissing return at the most recent included lag.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/market_chars.sas: market_chars_monthly momentum/reversal'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 111
+  code: rmax1_21d
+  official_cluster: Low Risk
+  cluster_zh: Low Risk
+  name_en: Maximum daily return, 21 days
+  name_zh: Maximum daily return, 21 days
+  official_formula: max_{d∈last 21 trading days}(r_{i,d})
+  economic_interpretation: Maximum daily return, 21 days
+  input_frequency: daily→monthly
+  lookback: 21 trading days
+  minimum_observations: ''
+  required_inputs:
+  - daily total return
+  implementation_notes: Official screen requires at least 15 valid daily excess-return observations; MAX uses raw daily total
+    returns.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/market_chars.sas: roll_apply_daily rmax'
+  original_reference: Bali, Cakici and Whitelaw (2011)
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 112
+  code: rmax5_21d
+  official_cluster: Low Risk
+  cluster_zh: Low Risk
+  name_en: Average of five maximum daily returns
+  name_zh: Average of five maximum daily returns
+  official_formula: mean(the five largest daily total returns in the last 21 trading days)
+  economic_interpretation: Average of five maximum daily returns
+  input_frequency: daily→monthly
+  lookback: 21 trading days
+  minimum_observations: ''
+  required_inputs:
+  - daily total return
+  implementation_notes: If fewer than five valid return observations survive screens, the factor is missing; official window
+    generally requires 15.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/market_chars.sas: roll_apply_daily rmax'
+  original_reference: Bali, Cakici and Whitelaw (2011)
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 113
+  code: rmax5_rvol_21d
+  official_cluster: Short-Term Reversal
+  cluster_zh: Short-Term Reversal
+  name_en: MAX return scaled by volatility
+  name_zh: MAX return scaled by volatility
+  official_formula: rmax5_21d / rvol_252d
+  economic_interpretation: MAX return scaled by volatility
+  input_frequency: daily→monthly
+  lookback: 21-day MAX numerator; 252-day volatility denominator
+  minimum_observations: ''
+  required_inputs:
+  - daily total return
+  - daily excess return
+  implementation_notes: 'Important: despite the code name, the official JKP implementation divides the 21-day top-five-return
+    average by 252-day realized volatility, not 21-day volatility.'
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/market_chars.sas: finish_daily_chars'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 114
+  code: rskew_21d
+  official_cluster: Short-Term Reversal
+  cluster_zh: Short-Term Reversal
+  name_en: Return skewness, 21 days
+  name_zh: Return skewness, 21 days
+  official_formula: skewness_{d∈last 21 trading days}(r_{i,d}-r_{f,d})
+  economic_interpretation: Return skewness, 21 days
+  input_frequency: daily→monthly
+  lookback: 21 trading days
+  minimum_observations: ''
+  required_inputs:
+  - daily stock return
+  - daily risk-free rate
+  implementation_notes: Official minimum 15 observations.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/market_chars.sas: roll_apply_daily skew'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 115
+  code: rvol_21d
+  official_cluster: Low Risk
+  cluster_zh: Low Risk
+  name_en: Realized volatility, 21 days
+  name_zh: Realized volatility, 21 days
+  official_formula: std_{d∈last 21 trading days}(r_{i,d}-r_{f,d})
+  economic_interpretation: Realized volatility, 21 days
+  input_frequency: daily→monthly
+  lookback: 21 trading days
+  minimum_observations: ''
+  required_inputs:
+  - daily stock return
+  - daily risk-free rate
+  implementation_notes: Official minimum 15 valid daily excess returns.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/market_chars.sas: roll_apply_daily rvol'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 116
+  code: sale_bev
+  official_cluster: Quality
+  cluster_zh: Quality
+  name_en: Sales to book enterprise value
+  name_zh: Sales to book enterprise value
+  official_formula: Sales_t / BEV_t
+  economic_interpretation: Sales to book enterprise value
+  input_frequency: accounting→monthly
+  lookback: current filing
+  minimum_observations: ''
+  required_inputs:
+  - sales
+  - book enterprise value
+  implementation_notes: BEV must be positive.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: miscellaneous ratios'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 117
+  code: sale_gr1
+  official_cluster: Investment
+  cluster_zh: Investment
+  name_en: One-year sales growth
+  name_zh: One-year sales growth
+  official_formula: Sales_t / Sales_{t-12m} - 1
+  economic_interpretation: One-year sales growth
+  input_frequency: accounting→monthly
+  lookback: 1 year
+  minimum_observations: ''
+  required_inputs:
+  - Sales
+  implementation_notes: Lagged denominator must be positive.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/char_macros.sas: var_growth'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 118
+  code: sale_gr3
+  official_cluster: Investment
+  cluster_zh: Investment
+  name_en: Three-year sales growth
+  name_zh: Three-year sales growth
+  official_formula: Sales_t / Sales_{t-36m} - 1
+  economic_interpretation: Three-year sales growth
+  input_frequency: accounting→monthly
+  lookback: 3 years
+  minimum_observations: ''
+  required_inputs:
+  - Sales
+  implementation_notes: Lagged denominator must be positive.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/char_macros.sas: var_growth'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 119
+  code: sale_me
+  official_cluster: Value
+  cluster_zh: Value
+  name_en: Sales-to-price
+  name_zh: Sales-to-price
+  official_formula: Sales_t×FX/ME_t
+  economic_interpretation: Sales-to-price
+  input_frequency: accounting+market
+  lookback: current PIT accounting and market cap
+  minimum_observations: ''
+  required_inputs:
+  - sales
+  - company market equity
+  implementation_notes: ''
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: scaling by ME'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 120
+  code: saleq_gr1
+  official_cluster: Investment
+  cluster_zh: Investment
+  name_en: Quarterly sales growth
+  name_zh: Quarterly sales growth
+  official_formula: quarterly_sales_t / quarterly_sales_{t-12m} - 1
+  economic_interpretation: Quarterly sales growth
+  input_frequency: quarterly accounting→monthly
+  lookback: same quarter one year earlier
+  minimum_observations: ''
+  required_inputs:
+  - single-quarter sales
+  implementation_notes: Use single-quarter, not YTD, sales; lagged quarterly sales must be nonnegative.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: quarterly profitability measures'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 121
+  code: saleq_su
+  official_cluster: Profit Growth
+  cluster_zh: Profit Growth
+  name_en: Quarterly sales surprise
+  name_zh: Quarterly sales surprise
+  official_formula: '[Sales_q,t - (Sales_q,t-4 + mean_{prior 8 quarters}(Δ_4 Sales_q) lagged one quarter)] / [std_{prior 8
+    quarters}(Δ_4 Sales_q) lagged one quarter]'
+  economic_interpretation: Quarterly sales surprise
+  input_frequency: quarterly accounting→monthly
+  lookback: 8 quarters plus one-year seasonal lag
+  minimum_observations: ''
+  required_inputs:
+  - single-quarter sales
+  implementation_notes: 'JKP/Jegadeesh–Livnat standardized unexpected realization: Δ_4x_q=x_q-x_{q-4}; requires at least 6
+    valid historical changes and uses lagged mean/std to prevent look-ahead.'
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/char_macros.sas: standardized_unexpected'
+  original_reference: Jegadeesh and Livnat (2006)
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 122
+  code: seas_1_1an
+  official_cluster: Profit Growth
+  cluster_zh: Profit Growth
+  name_en: Annual seasonality, previous-year same month
+  name_zh: Annual seasonality, previous-year same month
+  official_formula: r_{t-11}
+  economic_interpretation: Annual seasonality, previous-year same month
+  input_frequency: monthly
+  lookback: 12 months
+  minimum_observations: ''
+  required_inputs:
+  - monthly total returns
+  implementation_notes: 'One-year annual seasonality: the return at the annual lag used at month-end t to predict t+1. The
+    seemingly 11-month index follows JKP''s timing convention because lag 0 is the just-finished current month.'
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/char_macros.sas: seasonality(start_year=1,end_year=1)'
+  original_reference: Heston and Sadka (2008)
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 123
+  code: seas_1_1na
+  official_cluster: Momentum
+  cluster_zh: Momentum
+  name_en: Non-annual recent seasonality
+  name_zh: Non-annual recent seasonality
+  official_formula: mean(r_t,r_{t-1},…,r_{t-10})
+  economic_interpretation: Non-annual recent seasonality
+  input_frequency: monthly
+  lookback: 11 recent monthly returns
+  minimum_observations: ''
+  required_inputs:
+  - monthly total returns
+  implementation_notes: One-year nonannual seasonality excludes the annual lag r_{t-11}; JKP requires 12 months of history.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/char_macros.sas: seasonality(start_year=1,end_year=1)'
+  original_reference: Heston and Sadka (2008)
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 124
+  code: sti_gr1a
+  official_cluster: Seasonality
+  cluster_zh: Seasonality
+  name_en: Short-term investment growth
+  name_zh: Short-term investment growth
+  official_formula: (STI_t-STI_{t-12m}) / AT_t
+  economic_interpretation: Short-term investment growth
+  input_frequency: accounting→monthly
+  lookback: 1 year
+  minimum_observations: ''
+  required_inputs:
+  - short-term investments
+  - total assets
+  implementation_notes: Generic JKP change-to-assets measure uses current total assets as denominator.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/char_macros.sas: chg_to_assets'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 125
+  code: taccruals_at
+  official_cluster: Accruals
+  cluster_zh: Accruals
+  name_en: Total accruals to assets
+  name_zh: Total accruals to assets
+  official_formula: TotalAccruals_t / AT_t; TotalAccruals=OperatingAccruals+ΔNetFinancialAssets
+  economic_interpretation: Total accruals to assets
+  input_frequency: accounting→monthly
+  lookback: 1 year
+  minimum_observations: ''
+  required_inputs:
+  - operating accruals
+  - net financial assets
+  - total assets
+  implementation_notes: ''
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: helper accruals and accrual ratios'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 126
+  code: taccruals_ni
+  official_cluster: Accruals
+  cluster_zh: Accruals
+  name_en: Total accruals to net income
+  name_zh: Total accruals to net income
+  official_formula: TotalAccruals_t / |NIX_t|
+  economic_interpretation: Total accruals to net income
+  input_frequency: accounting→monthly
+  lookback: 1 year
+  minimum_observations: ''
+  required_inputs:
+  - total accruals
+  - net income including extraordinary items
+  implementation_notes: Absolute income denominator.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/accounting_chars.sas: accrual ratios'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 127
+  code: tax_gr1a
+  official_cluster: Profit Growth
+  cluster_zh: Profit Growth
+  name_en: Tax growth
+  name_zh: Tax growth
+  official_formula: (Tax_t-Tax_{t-12m}) / AT_t
+  economic_interpretation: Tax growth
+  input_frequency: accounting→monthly
+  lookback: 1 year
+  minimum_observations: ''
+  required_inputs:
+  - income tax expense
+  - total assets
+  implementation_notes: Generic JKP change-to-assets measure uses current total assets as denominator.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/char_macros.sas: chg_to_assets'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 128
+  code: turnover_126d
+  official_cluster: Low Risk
+  cluster_zh: Low Risk
+  name_en: Share turnover, 126 days
+  name_zh: Share turnover, 126 days
+  official_formula: mean_{d∈last 126 trading days}(volume_{i,d}/shares_outstanding_{i,d})
+  economic_interpretation: Share turnover, 126 days
+  input_frequency: daily→monthly
+  lookback: 126 trading days
+  minimum_observations: ''
+  required_inputs:
+  - daily share volume
+  - daily shares outstanding
+  implementation_notes: Official minimum 60 observations. Ensure both numerator and denominator use shares, not lots; adjust
+    A-share volume units.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/market_chars.sas: roll_apply_daily turnover'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 129
+  code: turnover_var_126d
+  official_cluster: Profitability
+  cluster_zh: Profitability
+  name_en: Turnover variability, 126 days
+  name_zh: Turnover variability, 126 days
+  official_formula: std(turnover_{i,d}) / mean(turnover_{i,d}), d∈last 126 trading days
+  economic_interpretation: Turnover variability, 126 days
+  input_frequency: daily→monthly
+  lookback: 126 trading days
+  minimum_observations: ''
+  required_inputs:
+  - daily share volume
+  - daily shares outstanding
+  implementation_notes: Coefficient of variation; official minimum 60 observations.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/market_chars.sas: roll_apply_daily turnover'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 130
+  code: z_score
+  official_cluster: Low Leverage
+  cluster_zh: Low Leverage
+  name_en: Altman Z-score
+  name_zh: Altman Z-score
+  official_formula: 1.2[(CA-CL)/AT]+1.4(RE/AT)+3.3(EBITDA/AT)+0.6(ME_fiscal/LT)+1.0(Sales/AT)
+  economic_interpretation: Altman Z-score
+  input_frequency: accounting+market
+  lookback: current filing with fiscal-end ME
+  minimum_observations: ''
+  required_inputs:
+  - current assets
+  - current liabilities
+  - total assets
+  - retained earnings
+  - EBITDA
+  - fiscal-end market equity
+  - total liabilities
+  - sales
+  implementation_notes: Use fiscal-period-end market equity aligned to the accounting report.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/char_macros.sas: altman_z'
+  original_reference: Altman (1968)
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 131
+  code: zero_trades_126d
+  official_cluster: Low Risk
+  cluster_zh: Low Risk
+  name_en: Zero-trading days, 126 days
+  name_zh: Zero-trading days, 126 days
+  official_formula: 21 × mean_{d∈last 126 trading days}(1[share_volume_{i,d}=0]) + fractional_rank_t(mean daily turnover)/100
+  economic_interpretation: Zero-trading days, 126 days
+  input_frequency: daily→monthly
+  lookback: 126 trading days
+  minimum_observations: ''
+  required_inputs:
+  - daily share volume
+  - shares outstanding
+  implementation_notes: Official JKP zero-trades measure annualizes the zero-volume fraction to a 21-day month and adds a
+    tiny turnover-rank tie-breaker; minimum 60 observations.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/market_chars.sas: roll_apply_daily zero_trades'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 132
+  code: zero_trades_21d
+  official_cluster: Low Risk
+  cluster_zh: Low Risk
+  name_en: Zero-trading days, 21 days
+  name_zh: Zero-trading days, 21 days
+  official_formula: 21 × mean_{d∈last 21 trading days}(1[share_volume_{i,d}=0]) + fractional_rank_t(mean daily turnover)/100
+  economic_interpretation: Zero-trading days, 21 days
+  input_frequency: daily→monthly
+  lookback: 21 trading days
+  minimum_observations: ''
+  required_inputs:
+  - daily share volume
+  - shares outstanding
+  implementation_notes: Official JKP zero-trades measure annualizes the zero-volume fraction to a 21-day month and adds a
+    tiny turnover-rank tie-breaker; minimum 15 observations.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/market_chars.sas: roll_apply_daily zero_trades'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+- index: 133
+  code: zero_trades_252d
+  official_cluster: Low Risk
+  cluster_zh: Low Risk
+  name_en: Zero-trading days, 252 days
+  name_zh: Zero-trading days, 252 days
+  official_formula: 21 × mean_{d∈last 252 trading days}(1[share_volume_{i,d}=0]) + fractional_rank_t(mean daily turnover)/100
+  economic_interpretation: Zero-trading days, 252 days
+  input_frequency: daily→monthly
+  lookback: 252 trading days
+  minimum_observations: ''
+  required_inputs:
+  - daily share volume
+  - shares outstanding
+  implementation_notes: Official JKP zero-trades measure annualizes the zero-volume fraction to a 21-day month and adds a
+    tiny turnover-rank tie-breaker; minimum 120 observations.
+  implementation_class: official_formula_port
+  official_source_anchor: 'ReplicationCrisis/GlobalFactors/market_chars.sas: roll_apply_daily zero_trades'
+  original_reference: JKP 2023
+  active_in_current_strategy: true
+  cross_sectional_transform: After PIT construction, rank within the eligible nonfinancial A-share universe for that month
+    and map percentile q to 2q-1.
+  missing_rule: If the raw factor cannot be computed under its formula/data gates, set raw value missing; after monthly cross-sectional
+    ranking, fill missing transformed value with 0, while retaining the stock-level coverage feature.
+references:
+  jkp_paper: https://doi.org/10.1111/jofi.13249
+  jkp_data: https://www.jkpfactors.com/data
+  jkp_docs: https://jkpfactors.s3.amazonaws.com/documents/Documentation.pdf
+  jkp_wrds: https://www.jkpfactors.com/jkp-wrds-guide
+  jkp_python: https://github.com/bkelly-lab/jkp-data
+  jkp_sas: https://github.com/bkelly-lab/ReplicationCrisis/tree/master/GlobalFactors
+  factor_details: https://github.com/bkelly-lab/jkp-data/raw/main/src/jkp/data/resources/factor_details.xlsx
+  cluster_labels: https://github.com/bkelly-lab/jkp-data/blob/main/src/jkp/data/resources/cluster_labels.csv
+  china_factor: https://doi.org/10.1016/j.jfineco.2021.08.017
+  gkx: https://doi.org/10.1093/rfs/hhaa009
+strategy_decision:
+  decision: Use the final 133-factor set supported by the available A-share data.
+  selected_resolution: Start from the audited 139-factor set and remove six additional factors that cannot be reproduced exactly
+    with the available data.
+  removed_for_data_availability: *id001
+  rules:
+  - Do not fill a completely unavailable factor column with zero.
+  - Do not construct same-name proxies unless the user later explicitly approves them.
+  - Remove excluded factors from the factor-coverage denominator.
+  - Abort the formal backtest if any of the remaining 133 factors is not implemented and validated.
+data_unavailable_exclusions:
+- code: bidaskhl_21d
+  name_en: High-low bid-ask spread proxy
+  name_zh: High-low bid-ask spread proxy
+  official_formula: mean_d{ 2(exp(α_d)-1)/(1+exp(α_d)) clipped below at 0 }, where α_d=[sqrt(2β_d)-sqrt(β_d)]/(3-2sqrt2)-sqrt(γ_d/(3-2sqrt2));
+    β_d=log(H_d/L_d)^2+log(H_{d-1}/L_{d-1})^2; γ_d=log(max(H_d,H_{d-1})/min(L_d,L_{d-1}))^2
+  reason: The official implementation requires bid-ask quote-cleaning flags that are unavailable, so the 21-day Corwin-Schultz
+    high-low spread cannot be reproduced reliably.
+  status: excluded_data_unavailable
+  proxy_allowed: false
+  included_in_coverage_denominator: false
+- code: emp_gr1
+  name_en: Employment growth
+  name_zh: Employment growth
+  official_formula: (EMP_t-EMP_{t-12m}) / [0.5EMP_t+0.5EMP_{t-12m}]
+  reason: Reliable historical employment counts are unavailable. Current employment cannot be backfilled, and missing observations
+    cannot be treated as zero growth.
+  status: excluded_data_unavailable
+  proxy_allowed: false
+  included_in_coverage_denominator: false
+- code: mispricing_mgmt
+  name_en: Management-related mispricing composite
+  name_zh: Management-related mispricing composite
+  official_formula: 'mean of favorable cross-sectional fractional ranks: low chcsho_12m, high eqnpo_12m, low oaccruals_at,
+    low noa_at, low at_gr1, low ppeinv_gr1a'
+  reason: The official management-related mispricing composite includes ppeinv_gr1a. Because that component is unavailable,
+    the full composite must be excluded.
+  status: excluded_data_unavailable
+  proxy_allowed: false
+  included_in_coverage_denominator: false
+- code: ppeinv_gr1a
+  name_en: PP&E plus inventory growth
+  name_zh: PP&E plus inventory growth
+  official_formula: (PPEINV_t-PPEINV_{t-12m}) / AT_{t-12m}, where PPEINV=PPE_gross+Inventory
+  reason: Reliable historical gross PP&E and accumulated-depreciation fields are unavailable, so the official annual growth
+    formula cannot be reproduced.
+  status: excluded_data_unavailable
+  proxy_allowed: false
+  included_in_coverage_denominator: false
+- code: sale_emp_gr1
+  name_en: Sales growth minus employment growth
+  name_zh: Sales growth minus employment growth
+  official_formula: (Sales_t/EMP_t)/(Sales_{t-12m}/EMP_{t-12m}) - 1
+  reason: Reliable historical employment counts are unavailable, so sales per employee and its annual growth cannot be computed.
+  status: excluded_data_unavailable
+  proxy_allowed: false
+  included_in_coverage_denominator: false
+- code: tangibility
+  name_en: Asset tangibility
+  name_zh: Asset tangibility
+  official_formula: (Cash + 0.715×Receivables + 0.547×Inventory + 0.535×GrossPP&E) / AT
+  reason: The official collateral-value formula requires gross PP&E, which is unavailable on a reliable historical basis.
+  status: excluded_data_unavailable
+  proxy_allowed: false
+  included_in_coverage_denominator: false

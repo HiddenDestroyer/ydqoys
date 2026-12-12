@@ -1,0 +1,8 @@
+{
+  "linear_turnover_cost_rate": 0.0018799704900514334,
+  "linear_turnover_cost_rate_bps": 18.799704900514335,
+  "cost_rate_basis": "frozen_exogenous_one_way_all_in_cost",
+  "holding_cost": false,
+  "round_trip_cost_deducted_upfront": false,
+  "selected_by_backtest_performance": false
+}
